@@ -24,6 +24,7 @@ import {
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import BomFormDialog from "./bom-form";
 
 type BomRow = {
   id: string;
@@ -136,6 +137,12 @@ export default function BomsClient() {
           <PaginationControls meta={meta} page={page} onPageChange={setPage} />
         </div>
       </div>
+
+      <BomFormDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        onSaved={invalidate}
+      />
 
       <ConfirmDialog
         open={Boolean(confirm)}

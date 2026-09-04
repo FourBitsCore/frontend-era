@@ -11,13 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SearchableSelect } from "@/components/searchable-select";
 
 interface CategoryOption {
   id: string;
@@ -260,75 +254,73 @@ function ProductForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="productType" className="text-[11px] uppercase tracking-wide text-muted-foreground">
+          <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">
             Tipe Produk *
           </Label>
-          <Select value={productTypeId} onValueChange={setProductTypeId} disabled={isEdit}>
-            <SelectTrigger id="productType" className="h-9 w-full">
-              <SelectValue placeholder="Pilih tipe" />
-            </SelectTrigger>
-            <SelectContent>
-              {productTypeList.map((t) => (
-                <SelectItem key={t.id} value={t.id}>
-                  {t.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SearchableSelect
+            options={productTypeList.map((t) => ({
+              value: t.id,
+              label: t.name,
+              search: `${t.code} ${t.name}`,
+            }))}
+            value={productTypeId}
+            onValueChange={setProductTypeId}
+            placeholder="Pilih tipe"
+            searchPlaceholder="Cari tipe produk…"
+            disabled={isEdit}
+          />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="baseUnitId" className="text-[11px] uppercase tracking-wide text-muted-foreground">
+          <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">
             Base Unit *
           </Label>
-          <Select value={baseUnitId} onValueChange={setBaseUnitId} disabled={isEdit}>
-            <SelectTrigger id="baseUnitId" className="h-9 w-full">
-              <SelectValue placeholder="Pilih unit" />
-            </SelectTrigger>
-            <SelectContent>
-              {unitList.map((u) => (
-                <SelectItem key={u.id} value={u.id}>
-                  {u.code} · {u.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SearchableSelect
+            options={unitList.map((u) => ({
+              value: u.id,
+              label: `${u.code} · ${u.name}`,
+              search: `${u.code} ${u.name}`,
+            }))}
+            value={baseUnitId}
+            onValueChange={setBaseUnitId}
+            placeholder="Pilih unit"
+            searchPlaceholder="Cari unit…"
+            disabled={isEdit}
+          />
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="categoryId" className="text-[11px] uppercase tracking-wide text-muted-foreground">
+          <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">
             Kategori
           </Label>
-          <Select value={categoryId} onValueChange={setCategoryId}>
-            <SelectTrigger id="categoryId" className="h-9 w-full">
-              <SelectValue placeholder="Pilih kategori" />
-            </SelectTrigger>
-            <SelectContent>
-              {categoryList.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.code} · {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SearchableSelect
+            options={categoryList.map((c) => ({
+              value: c.id,
+              label: `${c.code} · ${c.name}`,
+              search: `${c.code} ${c.name}`,
+            }))}
+            value={categoryId}
+            onValueChange={setCategoryId}
+            placeholder="Pilih kategori"
+            searchPlaceholder="Cari kategori…"
+          />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="brandId" className="text-[11px] uppercase tracking-wide text-muted-foreground">
+          <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">
             Brand
           </Label>
-          <Select value={brandId} onValueChange={setBrandId}>
-            <SelectTrigger id="brandId" className="h-9 w-full">
-              <SelectValue placeholder="Pilih brand" />
-            </SelectTrigger>
-            <SelectContent>
-              {brandList.map((b) => (
-                <SelectItem key={b.id} value={b.id}>
-                  {b.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SearchableSelect
+            options={brandList.map((b) => ({
+              value: b.id,
+              label: b.name,
+              search: b.name,
+            }))}
+            value={brandId}
+            onValueChange={setBrandId}
+            placeholder="Pilih brand"
+            searchPlaceholder="Cari brand…"
+          />
         </div>
       </div>
 
