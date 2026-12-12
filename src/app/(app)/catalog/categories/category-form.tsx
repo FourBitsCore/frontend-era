@@ -110,10 +110,21 @@ function CategoryForm({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const effectiveParentId =
+      parentId && parentId !== "__none" ? parentId : undefined;
+
+    if (isEdit) {
+      saveHandler.mutate({
+        name,
+        parentId: effectiveParentId ?? null,
+      });
+      return;
+    }
+
     saveHandler.mutate({
       code,
       name,
-      parentId: parentId || undefined,
+      parentId: effectiveParentId,
     });
   }
 

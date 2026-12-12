@@ -245,12 +245,12 @@ export default function DeliveriesClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nomor</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Sales Order</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Gudang</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Tanggal</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Item</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                <TableHead>Nomor</TableHead>
+                <TableHead>Sales Order</TableHead>
+                <TableHead>Gudang</TableHead>
+                <TableHead>Tanggal</TableHead>
+                <TableHead>Item</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>
@@ -411,10 +411,10 @@ export default function DeliveriesClient() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="text-[11px] uppercase tracking-wide">Produk</TableHead>
-                      <TableHead className="text-right text-[11px] uppercase tracking-wide">Qty</TableHead>
-                      <TableHead className="text-[11px] uppercase tracking-wide">Batch</TableHead>
-                      <TableHead className="text-[11px] uppercase tracking-wide">Serial</TableHead>
+                      <TableHead>Produk</TableHead>
+                      <TableHead className="text-right">Qty</TableHead>
+                      <TableHead>Batch</TableHead>
+                      <TableHead>Serial</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

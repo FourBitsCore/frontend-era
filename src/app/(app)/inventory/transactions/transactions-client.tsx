@@ -28,7 +28,7 @@ import AdjustmentFormDialog from "./adjustment-form";
 
 type TransactionRow = {
   id: string;
-  type: string;
+  transactionType: string;
   warehouse: { code: string; name: string };
   variant: { sku: string; variantName: string; product: { name: string } };
   quantity: string;
@@ -103,11 +103,11 @@ export default function TransactionsClient() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Waktu</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Tipe</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Gudang</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Varian</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide text-right">Kuantitas</TableHead>
+                  <TableHead>Waktu</TableHead>
+                  <TableHead>Tipe</TableHead>
+                  <TableHead>Gudang</TableHead>
+                  <TableHead>Varian</TableHead>
+                  <TableHead className="text-right">Kuantitas</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -121,7 +121,7 @@ export default function TransactionsClient() {
                   rows.map((row) => (
                     <TableRow key={row.id} className="transition-colors hover:bg-muted/40">
                       <TableCell className="text-xs">{formatDateTime(row.createdAt)}</TableCell>
-                      <TableCell className="text-xs uppercase font-semibold text-muted-foreground">{row.type.replace('_',' ')}</TableCell>
+                      <TableCell className="text-xs uppercase font-semibold text-muted-foreground">{(row.transactionType ?? "").replace(/_/g, " ")}</TableCell>
                       <TableCell className="text-sm">{row.warehouse.name}</TableCell>
                       <TableCell className="max-w-48 truncate text-xs"><span className="font-mono font-medium">{row.variant.sku}</span><br /><span className="text-muted-foreground">{row.variant.variantName}</span></TableCell>
                       <TableCell className={`text-right tabular-nums font-medium ${Number(row.quantity) > 0 ? "text-green-600" : "text-red-600"}`}>

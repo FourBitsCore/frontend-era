@@ -89,6 +89,15 @@ function TaxForm({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isEdit) {
+      saveHandler.mutate({
+        name,
+        rate: rate || "0",
+        isInclusive,
+      });
+      return;
+    }
+
     saveHandler.mutate({
       code,
       name,

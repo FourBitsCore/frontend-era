@@ -158,6 +158,7 @@ export const MODULE_GROUPS = [
       { label: "Production Order", href: "/production/orders", icon: "Gear" },
     ],
   },
+  { label: "Laporan", items: [{ label: "Laporan", href: "/reports", icon: "ChartBar" }] },
   {
     label: "Tata Kelola",
     items: [

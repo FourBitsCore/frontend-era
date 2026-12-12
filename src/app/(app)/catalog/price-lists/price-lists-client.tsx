@@ -1,17 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { DotsThreeVertical, PencilSimple, ListMagnifyingGlass } from "@phosphor-icons/react";
-import { api } from "@/lib/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { DotsThreeVertical, PencilSimple, ListMagnifyingGlass, TrashSimple } from "@phosphor-icons/react";
+import { toast } from "sonner";
+import { api, ApiError } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores/auth";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { PageHeader } from "@/components/page-header";
-import { StatusBadge } from "@/components/status-badge";
 import { EmptyState, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -36,7 +37,7 @@ type PriceListRow = {
   code: string;
   name: string;
   currencyCode: string;
-  status: string;
+  _count?: { items: number };
 };
 
 type PriceListItem = {
@@ -66,6 +67,7 @@ export default function PriceListsClient() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<PriceListRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<PriceListRow | null>(null);
 
   const [itemsListId, setItemsListId] = useState<string | null>(null);
   const [itemsTarget, setItemsTarget] = useState<PriceListRow | null>(null);
@@ -76,7 +78,7 @@ export default function PriceListsClient() {
       page,
       limit: 20,
       search: debouncedSearch || undefined,
-      sort: "createdAt:desc",
+      sort: "code:asc",
     },
   });
 
@@ -121,6 +123,18 @@ export default function PriceListsClient() {
     });
   }
 
+  const deleteMut = useMutation({
+    mutationFn: (row: PriceListRow) => api.delete(`/price-lists/${row.id}`),
+    onSuccess: () => {
+      toast.success("Daftar harga dihapus");
+      invalidate();
+      setDeleteTarget(null);
+    },
+    onError: (e) => {
+      toast.error(e instanceof ApiError ? e.message : "Gagal menghapus daftar harga");
+    },
+  });
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -157,11 +171,13 @@ export default function PriceListsClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Kode</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nama</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Mata Uang</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
-                <TableHead className="w-9 text-right" />
+                <TableHead>Kode</TableHead>
+                <TableHead>Nama</TableHead>
+                <TableHead>Mata Uang</TableHead>
+                <TableHead>Jumlah Item</TableHead>
+                <TableHead className="w-16 text-right">
+                  Aksi
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -202,8 +218,8 @@ export default function PriceListsClient() {
                     </TableCell>
                     <TableCell className="text-sm font-medium">{row.name}</TableCell>
                     <TableCell className="text-xs tabular-nums">{row.currencyCode}</TableCell>
-                    <TableCell>
-                      <StatusBadge status={row.status} />
+                    <TableCell className="text-xs tabular-nums text-muted-foreground">
+                      {row._count?.items ?? 0} item
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
@@ -218,10 +234,19 @@ export default function PriceListsClient() {
                             Kelola item
                           </DropdownMenuItem>
                           {canUpdate ? (
-                            <DropdownMenuItem onSelect={() => openEdit(row)} className="gap-2">
-                              <PencilSimple className="size-3.5" weight="light" />
-                              Edit
-                            </DropdownMenuItem>
+                            <>
+                              <DropdownMenuItem onSelect={() => openEdit(row)} className="gap-2">
+                                <PencilSimple className="size-3.5" weight="light" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={() => setDeleteTarget(row)}
+                                className="gap-2 text-destructive focus:text-destructive"
+                              >
+                                <TrashSimple className="size-3.5" weight="light" />
+                                Hapus
+                              </DropdownMenuItem>
+                            </>
                           ) : null}
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -252,6 +277,20 @@ export default function PriceListsClient() {
         isPending={itemsQuery.isPending}
         error={itemsQuery.error ? true : false}
         onSaved={onItemsSaved}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(o) => {
+          if (!o) setDeleteTarget(null);
+        }}
+        title="Hapus Daftar Harga"
+        description={`Yakin ingin menghapus daftar harga "${deleteTarget?.name ?? ""} (${deleteTarget?.code ?? ""})"? Tindakan ini akan menghapus semua konfigurasi harga item di dalamnya.`}
+        confirmLabel="Hapus"
+        onConfirm={() => {
+          if (deleteTarget) deleteMut.mutate(deleteTarget);
+        }}
+        loading={deleteMut.isPending}
       />
     </div>
   );

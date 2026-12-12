@@ -93,6 +93,17 @@ function SupplierForm({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isEdit) {
+      saveHandler.mutate({
+        name,
+        email: email || undefined,
+        phone: phone || undefined,
+        address: address || undefined,
+        taxNumber: taxNumber || undefined,
+      });
+      return;
+    }
+
     saveHandler.mutate({
       code,
       name,

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { DotsThreeVertical, PencilSimple, TrashSimple, Eye } from "@phosphor-icons/react";
+import { DotsThreeVertical, PencilSimple, TrashSimple, Eye, Cube } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
@@ -12,7 +12,7 @@ import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { formatMoney } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormDialog } from "@/components/form-dialog";
@@ -241,115 +241,48 @@ export default function ProductsClient() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Kode</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nama</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Tipe</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Pelacakan</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
-                <TableHead className="w-9 text-right" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isPending ? (
-                <TableRow>
-                  <TableCell colSpan={6}>
-                    <SkeletonRows count={4} />
-                  </TableCell>
-                </TableRow>
-              ) : error ? (
-                <TableRow>
-                  <TableCell colSpan={6}>
-                    <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
-                      <span>Gagal memuat data produk.</span>
-                      <Button size="sm" variant="outline" onClick={() => refetch()}>
-                        Muat ulang
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : rows.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6}>
-                    <EmptyState
-                      title="Belum ada produk"
-                      description="Tambah produk pertama untuk mulai mengelola inventori dan penjualan."
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    className="transition-colors duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-muted/40"
-                  >
-                    <TableCell className="font-mono text-xs font-medium tabular-nums">
-                      {row.code}
-                    </TableCell>
-                    <TableCell className="max-w-64 truncate text-sm font-medium">
-                      {row.name}
-                    </TableCell>
-                    <TableCell className="text-xs">
-                      <Badge variant="secondary">{productTypeLabel(row.productType)}</Badge>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {row.trackBatch && row.trackSerial
-                        ? "Batch + Serial"
-                        : row.trackBatch
-                          ? "Batch"
-                          : row.trackSerial
-                            ? "Serial"
-                            : "—"}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={row.status} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="size-8">
-                            <DotsThreeVertical className="size-4" weight="light" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-40">
-                          <DropdownMenuItem onSelect={() => openDetail(row)} className="gap-2">
-                            <Eye className="size-3.5" weight="light" />
-                            Detail
-                          </DropdownMenuItem>
-                          {canUpdate ? (
-                            <DropdownMenuItem
-                              onSelect={() => openEdit(row)}
-                              className="gap-2"
-                            >
-                              <PencilSimple className="size-3.5" weight="light" />
-                              Edit
-                            </DropdownMenuItem>
-                          ) : null}
-                          {canUpdate && row.status === "active" ? (
-                            <DropdownMenuItem
-                              onSelect={() => {
-                                setDeactivateTarget(row);
-                                setDeactivateOpen(true);
-                              }}
-                              className="gap-2 text-destructive focus:text-destructive"
-                            >
-                              <TrashSimple className="size-3.5" weight="light" />
-                              Non-aktifkan
-                            </DropdownMenuItem>
-                          ) : null}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-          <PaginationControls meta={meta} page={page} onPageChange={setPage} />
-        </div>
+        {isPending ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-40 animate-pulse rounded-2xl bg-muted/50" />
+            ))}
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-black/5 bg-card py-16 text-sm text-muted-foreground dark:border-white/[0.08]">
+            <span>Gagal memuat data produk.</span>
+            <Button size="sm" variant="outline" onClick={() => refetch()}>
+              Muat ulang
+            </Button>
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="rounded-2xl border border-black/5 bg-card dark:border-white/[0.08]">
+            <EmptyState
+              title="Belum ada produk"
+              description="Tambah produk pertama untuk mulai mengelola inventori dan penjualan."
+            />
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {rows.map((row) => (
+                <ProductCard
+                  key={row.id}
+                  row={row}
+                  canUpdate={canUpdate}
+                  onDetail={() => openDetail(row)}
+                  onEdit={() => openEdit(row)}
+                  onDeactivate={() => {
+                    setDeactivateTarget(row);
+                    setDeactivateOpen(true);
+                  }}
+                />
+              ))}
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-black/5 bg-card dark:border-white/[0.08]">
+              <PaginationControls meta={meta} page={page} onPageChange={setPage} />
+            </div>
+          </>
+        )}
       </div>
 
       <ProductFormDialog
@@ -384,11 +317,11 @@ export default function ProductsClient() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="text-[11px] uppercase tracking-wide">SKU</TableHead>
-                    <TableHead className="text-[11px] uppercase tracking-wide">Varian</TableHead>
-                    <TableHead className="text-[11px] uppercase tracking-wide">Cost</TableHead>
-                    <TableHead className="text-[11px] uppercase tracking-wide">Harga Jual</TableHead>
-                    <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                    <TableHead>SKU</TableHead>
+                    <TableHead>Varian</TableHead>
+                    <TableHead>Cost</TableHead>
+                    <TableHead>Harga Jual</TableHead>
+                    <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -439,6 +372,87 @@ function Row({ label, value }: { label: string; value: string }) {
     <div className="flex flex-col gap-0.5">
       <span className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</span>
       <span className="font-medium capitalize">{value}</span>
+    </div>
+  );
+}
+
+function trackingLabel(row: ProductRow): string {
+  return row.trackBatch && row.trackSerial
+    ? "Batch + Serial"
+    : row.trackBatch
+      ? "Batch"
+      : row.trackSerial
+        ? "Serial"
+        : "Tanpa pelacakan";
+}
+
+function ProductCard({
+  row,
+  canUpdate,
+  onDetail,
+  onEdit,
+  onDeactivate,
+}: {
+  row: ProductRow;
+  canUpdate: boolean;
+  onDetail: () => void;
+  onEdit: () => void;
+  onDeactivate: () => void;
+}) {
+  return (
+    <div className="group flex flex-col gap-3 rounded-2xl bg-foreground/[0.05] p-px transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.995] dark:bg-white/[0.08]">
+      <div className="flex flex-1 flex-col gap-3 rounded-[calc(1rem-1px)] bg-card p-4 ring-1 ring-foreground/[0.04] dark:ring-white/[0.06]">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-black/[0.05] text-muted-foreground dark:bg-white/10">
+              <Cube className="size-4" weight="light" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold leading-tight">{row.name}</p>
+              <p className="truncate font-mono text-[11px] tabular-nums text-muted-foreground">{row.code}</p>
+            </div>
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="size-7 shrink-0 opacity-60 transition-opacity group-hover:opacity-100">
+                <DotsThreeVertical className="size-4" weight="light" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuItem onSelect={onDetail} className="gap-2">
+                <Eye className="size-3.5" weight="light" />
+                Detail
+              </DropdownMenuItem>
+              {canUpdate ? (
+                <DropdownMenuItem onSelect={onEdit} className="gap-2">
+                  <PencilSimple className="size-3.5" weight="light" />
+                  Edit
+                </DropdownMenuItem>
+              ) : null}
+              {canUpdate && row.status === "active" ? (
+                <DropdownMenuItem onSelect={onDeactivate} className="gap-2 text-destructive focus:text-destructive">
+                  <TrashSimple className="size-3.5" weight="light" />
+                  Non-aktifkan
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        <p className="line-clamp-2 min-h-8 text-xs leading-relaxed text-muted-foreground">
+          {row.description || "Tanpa deskripsi."}
+        </p>
+
+        <div className="mt-auto flex flex-wrap items-center gap-1.5">
+          <Badge variant="secondary">{productTypeLabel(row.productType)}</Badge>
+          {row.trackBatch || row.trackSerial ? (
+            <Badge variant="outline" className="text-[10px] text-muted-foreground">{trackingLabel(row)}</Badge>
+          ) : null}
+          <span className="ml-auto">
+            <StatusBadge status={row.status} />
+          </span>
+        </div>
+      </div>
     </div>
   );
 }

@@ -99,10 +99,10 @@ export default function WarehousesClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Kode</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nama</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Cabang</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                <TableHead>Kode</TableHead>
+                <TableHead>Nama</TableHead>
+                <TableHead>Cabang</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>

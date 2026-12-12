@@ -106,10 +106,10 @@ export default function FiscalPeriodsClient() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-[11px] uppercase tracking-wide">Nama</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wide">Tanggal Mulai</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wide">Tanggal Akhir</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+              <TableHead>Nama</TableHead>
+              <TableHead>Tanggal Mulai</TableHead>
+              <TableHead>Tanggal Akhir</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead className="w-9 text-right" />
             </TableRow>
           </TableHeader>

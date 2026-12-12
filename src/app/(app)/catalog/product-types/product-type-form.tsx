@@ -96,6 +96,18 @@ function ProductTypeForm({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isEdit) {
+      saveHandler.mutate({
+        name,
+        description: description || undefined,
+        isStockable,
+        isService,
+        hasVariants,
+        hasBom,
+      });
+      return;
+    }
+
     saveHandler.mutate({
       code,
       name,

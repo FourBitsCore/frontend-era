@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { DotsThreeVertical, PencilSimple, FolderSimple, FolderOpen } from "@phosphor-icons/react";
-import { api } from "@/lib/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { DotsThreeVertical, PencilSimple, FolderSimple, FolderOpen, TrashSimple } from "@phosphor-icons/react";
+import { toast } from "sonner";
+import { api, ApiError } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores/auth";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -42,11 +44,16 @@ export default function CategoriesClient() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<CategoryFormValues | null>(null);
+  const [deactivateTarget, setDeactivateTarget] = useState<Category | null>(null);
 
-  const { data: categories = [], isPending, error, refetch } = useQuery<Category[]>({
+  const { data: rawCategories, isPending, error, refetch } = useQuery<{ data: Category[] } | Category[] | { items: Category[] }>({
     queryKey: scopedKey(["/product-categories"]),
-    queryFn: () => api.get("/product-categories"),
+    queryFn: () => api.get("/product-categories?limit=100"),
   });
+
+  const categories: Category[] = Array.isArray(rawCategories)
+    ? rawCategories
+    : (rawCategories as { data?: Category[] })?.data ?? [];
 
   const byId = new Map(categories.map((c) => [c.id, c]));
   function parentName(c: Category): string {
@@ -68,6 +75,19 @@ export default function CategoriesClient() {
   function onSaved() {
     queryClient.invalidateQueries({ queryKey: scopedKey(["/product-categories"]) });
   }
+
+  const deactivateMut = useMutation({
+    mutationFn: (cat: Category) =>
+      api.patch(`/product-categories/${cat.id}`, { status: "inactive" }),
+    onSuccess: () => {
+      toast.success("Kategori dinonaktifkan");
+      onSaved();
+      setDeactivateTarget(null);
+    },
+    onError: (e) => {
+      toast.error(e instanceof ApiError ? e.message : "Gagal menonaktifkan kategori");
+    },
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -92,10 +112,10 @@ export default function CategoriesClient() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-[11px] uppercase tracking-wide">Kode</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wide">Nama</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wide">Induk</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+              <TableHead>Kode</TableHead>
+              <TableHead>Nama</TableHead>
+              <TableHead>Induk</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead className="w-9 text-right" />
             </TableRow>
           </TableHeader>
@@ -162,6 +182,15 @@ export default function CategoriesClient() {
                             Edit
                           </DropdownMenuItem>
                         ) : null}
+                        {canUpdate && row.status === "active" ? (
+                          <DropdownMenuItem
+                            onSelect={() => setDeactivateTarget(row)}
+                            className="gap-2 text-destructive focus:text-destructive"
+                          >
+                            <TrashSimple className="size-3.5" weight="light" />
+                            Non-aktifkan
+                          </DropdownMenuItem>
+                        ) : null}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -178,6 +207,20 @@ export default function CategoriesClient() {
         target={editTarget}
         categories={categories}
         onSaved={onSaved}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deactivateTarget)}
+        onOpenChange={(o) => {
+          if (!o) setDeactivateTarget(null);
+        }}
+        title="Non-aktifkan Kategori"
+        description={`Yakin ingin menonaktifkan kategori "${deactivateTarget?.name ?? ""}"? Kategori tidak dapat dipilih untuk produk baru.`}
+        confirmLabel="Non-aktifkan"
+        onConfirm={() => {
+          if (deactivateTarget) deactivateMut.mutate(deactivateTarget);
+        }}
+        loading={deactivateMut.isPending}
       />
     </div>
   );

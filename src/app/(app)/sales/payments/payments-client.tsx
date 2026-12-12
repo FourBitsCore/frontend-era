@@ -152,13 +152,13 @@ export default function PaymentsClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nomor</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Pelanggan</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Invoice</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Tanggal</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Metode</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Jumlah</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                <TableHead>Nomor</TableHead>
+                <TableHead>Pelanggan</TableHead>
+                <TableHead>Invoice</TableHead>
+                <TableHead>Tanggal</TableHead>
+                <TableHead>Metode</TableHead>
+                <TableHead>Jumlah</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>

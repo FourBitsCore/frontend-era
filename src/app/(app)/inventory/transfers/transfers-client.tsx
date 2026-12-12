@@ -156,11 +156,11 @@ export default function TransfersClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nomor</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Dari Gudang</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Ke Gudang</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Tanggal</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                <TableHead>Nomor</TableHead>
+                <TableHead>Dari Gudang</TableHead>
+                <TableHead>Ke Gudang</TableHead>
+                <TableHead>Tanggal</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>

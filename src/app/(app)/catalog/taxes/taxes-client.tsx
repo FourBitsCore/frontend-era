@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { DotsThreeVertical, PencilSimple } from "@phosphor-icons/react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { DotsThreeVertical, PencilSimple, TrashSimple } from "@phosphor-icons/react";
+import { toast } from "sonner";
+import { api, ApiError } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores/auth";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -11,6 +13,7 @@ import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -51,6 +54,7 @@ export default function TaxesClient() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<TaxRow | null>(null);
+  const [deactivateTarget, setDeactivateTarget] = useState<TaxRow | null>(null);
 
   const { rows, meta, isPending, error, refetch } = usePaginatedList<TaxRow>({
     path: "/taxes",
@@ -65,6 +69,19 @@ export default function TaxesClient() {
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: scopedKey(["/taxes"]) });
   }
+
+  const deactivateMut = useMutation({
+    mutationFn: (tax: TaxRow) =>
+      api.patch(`/taxes/${tax.id}`, { status: "inactive" }),
+    onSuccess: () => {
+      toast.success("Pajak dinonaktifkan");
+      invalidate();
+      setDeactivateTarget(null);
+    },
+    onError: (e) => {
+      toast.error(e instanceof ApiError ? e.message : "Gagal menonaktifkan pajak");
+    },
+  });
 
   function openCreate() {
     setEditTarget(null);
@@ -116,11 +133,11 @@ export default function TaxesClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Kode</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nama</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Tarif</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Inklusif</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                <TableHead>Kode</TableHead>
+                <TableHead>Nama</TableHead>
+                <TableHead>Tarif</TableHead>
+                <TableHead>Inklusif</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>
@@ -187,6 +204,15 @@ export default function TaxesClient() {
                               Edit
                             </DropdownMenuItem>
                           ) : null}
+                          {canUpdate && row.status === "active" ? (
+                            <DropdownMenuItem
+                              onSelect={() => setDeactivateTarget(row)}
+                              className="gap-2 text-destructive focus:text-destructive"
+                            >
+                              <TrashSimple className="size-3.5" weight="light" />
+                              Non-aktifkan
+                            </DropdownMenuItem>
+                          ) : null}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -204,6 +230,20 @@ export default function TaxesClient() {
         onOpenChange={setDialogOpen}
         target={editTarget}
         onSaved={onSaved}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deactivateTarget)}
+        onOpenChange={(o) => {
+          if (!o) setDeactivateTarget(null);
+        }}
+        title="Non-aktifkan Pajak"
+        description={`Yakin ingin menonaktifkan pajak "${deactivateTarget?.name ?? ""}"? Pajak tidak dapat digunakan di dokumen transaksi baru.`}
+        confirmLabel="Non-aktifkan"
+        onConfirm={() => {
+          if (deactivateTarget) deactivateMut.mutate(deactivateTarget);
+        }}
+        loading={deactivateMut.isPending}
       />
     </div>
   );

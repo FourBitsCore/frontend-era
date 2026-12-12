@@ -104,12 +104,12 @@ export default function JournalsClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nomor</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Tanggal</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Keterangan</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide text-right">Total Debit</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide text-right">Total Kredit</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                <TableHead>Nomor</TableHead>
+                <TableHead>Tanggal</TableHead>
+                <TableHead>Keterangan</TableHead>
+                <TableHead className="text-right">Total Debit</TableHead>
+                <TableHead className="text-right">Total Kredit</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>

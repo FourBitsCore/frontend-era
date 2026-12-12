@@ -99,10 +99,10 @@ export default function BomsClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Produk Jadi</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Versi</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide text-right">Output Qty</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                <TableHead>Produk Jadi</TableHead>
+                <TableHead>Versi</TableHead>
+                <TableHead className="text-right">Output Qty</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>

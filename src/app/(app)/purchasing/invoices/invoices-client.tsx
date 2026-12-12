@@ -235,12 +235,12 @@ export default function InvoicesClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nomor</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Pemasok</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Tanggal</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Jatuh Tempo</TableHead>
-                <TableHead className="text-right text-[11px] uppercase tracking-wide">Total</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                <TableHead>Nomor</TableHead>
+                <TableHead>Pemasok</TableHead>
+                <TableHead>Tanggal</TableHead>
+                <TableHead>Jatuh Tempo</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>
@@ -373,11 +373,11 @@ export default function InvoicesClient() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="text-[11px] uppercase tracking-wide">Produk</TableHead>
-                      <TableHead className="text-right text-[11px] uppercase tracking-wide">Qty</TableHead>
-                      <TableHead className="text-right text-[11px] uppercase tracking-wide">Harga</TableHead>
-                      <TableHead className="text-right text-[11px] uppercase tracking-wide">Diskon</TableHead>
-                      <TableHead className="text-right text-[11px] uppercase tracking-wide">Subtotal</TableHead>
+                      <TableHead>Produk</TableHead>
+                      <TableHead className="text-right">Qty</TableHead>
+                      <TableHead className="text-right">Harga</TableHead>
+                      <TableHead className="text-right">Diskon</TableHead>
+                      <TableHead className="text-right">Subtotal</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -440,11 +440,11 @@ export default function InvoicesClient() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="text-[11px] uppercase tracking-wide">Pembayaran</TableHead>
-                        <TableHead className="text-[11px] uppercase tracking-wide">Tanggal</TableHead>
-                        <TableHead className="text-[11px] uppercase tracking-wide">Metode</TableHead>
-                        <TableHead className="text-right text-[11px] uppercase tracking-wide">Jumlah</TableHead>
-                        <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                        <TableHead>Pembayaran</TableHead>
+                        <TableHead>Tanggal</TableHead>
+                        <TableHead>Metode</TableHead>
+                        <TableHead className="text-right">Jumlah</TableHead>
+                        <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>

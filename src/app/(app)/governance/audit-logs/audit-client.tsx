@@ -72,12 +72,12 @@ export default function AuditLogsClient() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Waktu</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Aktor</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Aksi</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Tabel</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Record ID</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">IP</TableHead>
+                  <TableHead>Waktu</TableHead>
+                  <TableHead>Aktor</TableHead>
+                  <TableHead>Aksi</TableHead>
+                  <TableHead>Tabel</TableHead>
+                  <TableHead>Record ID</TableHead>
+                  <TableHead>IP</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

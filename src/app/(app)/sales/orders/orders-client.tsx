@@ -239,12 +239,12 @@ export default function OrdersClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nomor</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Pelanggan</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Tanggal</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Quotation</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Total</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                <TableHead>Nomor</TableHead>
+                <TableHead>Pelanggan</TableHead>
+                <TableHead>Tanggal</TableHead>
+                <TableHead>Quotation</TableHead>
+                <TableHead>Total</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>
@@ -396,11 +396,11 @@ export default function OrdersClient() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="text-[11px] uppercase tracking-wide">Produk</TableHead>
-                      <TableHead className="text-right text-[11px] uppercase tracking-wide">Qty</TableHead>
-                      <TableHead className="text-right text-[11px] uppercase tracking-wide">Harga</TableHead>
-                      <TableHead className="text-right text-[11px] uppercase tracking-wide">Diskon</TableHead>
-                      <TableHead className="text-right text-[11px] uppercase tracking-wide">Subtotal</TableHead>
+                      <TableHead>Produk</TableHead>
+                      <TableHead className="text-right">Qty</TableHead>
+                      <TableHead className="text-right">Harga</TableHead>
+                      <TableHead className="text-right">Diskon</TableHead>
+                      <TableHead className="text-right">Subtotal</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

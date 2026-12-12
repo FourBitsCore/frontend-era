@@ -55,7 +55,7 @@ export default function RequestDetail({
       onOpenChange={onOpenChange}
       title={data?.requestNumber ?? "Detail Request"}
       description="Ringkasan purchase request."
-      className="max-w-3xl"
+      className="max-w-3xl w-[calc(100vw-1.5rem)]"
     >
       {query.isPending ? (
         <LoadingState label="Memuat detail…" />
@@ -63,7 +63,7 @@ export default function RequestDetail({
         <p className="py-10 text-center text-sm text-muted-foreground">Gagal memuat detail.</p>
       ) : (
         <div className="flex flex-col gap-5">
-          <div className="grid grid-cols-2 gap-4 text-sm">
+          <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
             <div className="flex flex-col gap-1">
               <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Cabang</span>
               <span className="font-medium">{data.branch?.name ?? "—"}</span>
@@ -85,9 +85,9 @@ export default function RequestDetail({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Varian</TableHead>
-                  <TableHead className="text-right text-[11px] uppercase tracking-wide">Qty</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Catatan</TableHead>
+                  <TableHead>Varian</TableHead>
+                  <TableHead className="text-right">Qty</TableHead>
+                  <TableHead>Catatan</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

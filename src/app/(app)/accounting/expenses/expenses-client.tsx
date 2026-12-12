@@ -96,12 +96,12 @@ export default function ExpensesClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Tanggal</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Keterangan</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Akun</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Cabang</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide text-right">Jumlah</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                <TableHead>Tanggal</TableHead>
+                <TableHead>Keterangan</TableHead>
+                <TableHead>Akun</TableHead>
+                <TableHead>Cabang</TableHead>
+                <TableHead className="text-right">Jumlah</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>

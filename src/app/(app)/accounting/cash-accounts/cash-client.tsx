@@ -68,10 +68,10 @@ export default function CashAccountsClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Kode</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nama</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Tipe</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Akun COA</TableHead>
+                <TableHead>Kode</TableHead>
+                <TableHead>Nama</TableHead>
+                <TableHead>Tipe</TableHead>
+                <TableHead>Akun COA</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

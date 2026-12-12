@@ -118,13 +118,13 @@ export default function StockClient() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Gudang</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">SKU / Varian</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Produk</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide text-right">Tersedia</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide text-right">Reserved</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide text-right">Total</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Batch</TableHead>
+                  <TableHead>Gudang</TableHead>
+                  <TableHead>SKU / Varian</TableHead>
+                  <TableHead>Produk</TableHead>
+                  <TableHead className="text-right">Tersedia</TableHead>
+                  <TableHead className="text-right">Reserved</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead>Batch</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

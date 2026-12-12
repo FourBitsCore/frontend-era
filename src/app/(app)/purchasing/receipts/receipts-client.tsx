@@ -159,12 +159,12 @@ export default function ReceiptsClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nomor</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">PO</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Gudang</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Tanggal</TableHead>
-                <TableHead className="text-center text-[11px] uppercase tracking-wide">Item</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                <TableHead>Nomor</TableHead>
+                <TableHead>PO</TableHead>
+                <TableHead>Gudang</TableHead>
+                <TableHead>Tanggal</TableHead>
+                <TableHead className="text-center">Item</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>

@@ -201,6 +201,18 @@ function ProductForm({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isEdit) {
+      saveHandler.mutate({
+        name,
+        description: description || undefined,
+        categoryId: categoryId || undefined,
+        brandId: brandId || undefined,
+        trackBatch,
+        trackSerial,
+      });
+      return;
+    }
+
     const cleanVariants = variants
       .map((v) => ({
         sku: v.sku.trim(),
@@ -223,11 +235,8 @@ function ProductForm({
       baseUnitId: baseUnitId || undefined,
       trackBatch,
       trackSerial,
+      variants: cleanVariants.length ? cleanVariants : undefined,
     };
-
-    if (!isEdit) {
-      payload.variants = cleanVariants.length ? cleanVariants : undefined;
-    }
 
     saveHandler.mutate(payload);
   }

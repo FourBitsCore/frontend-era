@@ -78,12 +78,12 @@ export default function UsersClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Username</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nama Lengkap</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Email</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Perusahaan</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Peran</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                <TableHead>Username</TableHead>
+                <TableHead>Nama Lengkap</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Perusahaan</TableHead>
+                <TableHead>Peran</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>

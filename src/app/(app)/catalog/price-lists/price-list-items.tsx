@@ -24,7 +24,7 @@ interface PriceListRow {
   code: string;
   name: string;
   currencyCode: string;
-  status: string;
+  status?: string;
 }
 
 interface PriceListItem {
@@ -152,9 +152,9 @@ function ItemsEditor({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-[11px] uppercase tracking-wide">Varian ID</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wide">Harga</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wide">Min. Qty</TableHead>
+              <TableHead>Varian ID</TableHead>
+              <TableHead>Harga</TableHead>
+              <TableHead>Min. Qty</TableHead>
               <TableHead className="w-9 text-right" />
             </TableRow>
           </TableHeader>
@@ -219,10 +219,10 @@ function ItemsEditor({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-[11px] uppercase tracking-wide">SKU</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Varian</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Harga</TableHead>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Min. Qty</TableHead>
+                  <TableHead>SKU</TableHead>
+                  <TableHead>Varian</TableHead>
+                  <TableHead>Harga</TableHead>
+                  <TableHead>Min. Qty</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

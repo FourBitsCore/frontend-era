@@ -90,11 +90,11 @@ export default function ApprovalsClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Tipe</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nomor Dokumen</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Step</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Dibuat</TableHead>
+                <TableHead>Tipe</TableHead>
+                <TableHead>Nomor Dokumen</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Step</TableHead>
+                <TableHead>Dibuat</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>

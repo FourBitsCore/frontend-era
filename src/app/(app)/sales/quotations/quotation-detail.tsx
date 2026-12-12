@@ -66,7 +66,7 @@ export default function QuotationDetail({
       onOpenChange={onOpenChange}
       title={data?.quotationNumber ?? "Detail Quotation"}
       description="Ringkasan quotation dan perhitungan total."
-      className="max-w-3xl"
+      className="max-w-3xl w-[calc(100vw-1.5rem)]"
     >
       {query.isPending ? (
         <LoadingState label="Memuat detail…" />
@@ -74,7 +74,7 @@ export default function QuotationDetail({
         <p className="py-10 text-center text-sm text-muted-foreground">Gagal memuat detail.</p>
       ) : (
         <div className="flex flex-col gap-5">
-          <div className="grid grid-cols-2 gap-4 text-sm">
+          <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
             <div className="flex flex-col gap-1">
               <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Pelanggan</span>
               <span className="font-medium">{data.customer.name}</span>
@@ -100,11 +100,11 @@ export default function QuotationDetail({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Varian</TableHead>
-                  <TableHead className="text-right text-[11px] uppercase tracking-wide">Qty</TableHead>
-                  <TableHead className="text-right text-[11px] uppercase tracking-wide">Harga</TableHead>
-                  <TableHead className="text-right text-[11px] uppercase tracking-wide">Diskon</TableHead>
-                  <TableHead className="text-right text-[11px] uppercase tracking-wide">Subtotal</TableHead>
+                  <TableHead>Varian</TableHead>
+                  <TableHead className="text-right">Qty</TableHead>
+                  <TableHead className="text-right">Harga</TableHead>
+                  <TableHead className="text-right">Diskon</TableHead>
+                  <TableHead className="text-right">Subtotal</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

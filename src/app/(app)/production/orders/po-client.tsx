@@ -103,12 +103,12 @@ export default function ProductionOrdersClient() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-[11px] uppercase tracking-wide">Nomor</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">BOM</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Gudang</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Qty</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Tanggal Rencana</TableHead>
-                <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+                <TableHead>Nomor</TableHead>
+                <TableHead>BOM</TableHead>
+                <TableHead>Gudang</TableHead>
+                <TableHead>Qty</TableHead>
+                <TableHead>Tanggal Rencana</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-9 text-right" />
               </TableRow>
             </TableHeader>

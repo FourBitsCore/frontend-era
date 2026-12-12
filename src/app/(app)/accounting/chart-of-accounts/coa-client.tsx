@@ -123,10 +123,10 @@ export default function ChartOfAccountsClient() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-[11px] uppercase tracking-wide">Kode / Nama</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wide">Tipe</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wide">Jenis</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wide">Status</TableHead>
+              <TableHead>Kode / Nama</TableHead>
+              <TableHead>Tipe</TableHead>
+              <TableHead>Jenis</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead className="w-9 text-right" />
             </TableRow>
           </TableHeader>

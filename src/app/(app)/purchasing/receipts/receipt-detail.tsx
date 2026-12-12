@@ -51,14 +51,14 @@ export default function ReceiptDetail({
   const data = query.data;
 
   return (
-    <FormDialog open={open} onOpenChange={onOpenChange} title={data?.receiptNumber ?? "Detail Receipt"} description="Ringkasan Goods Receipt." className="max-w-3xl">
+    <FormDialog open={open} onOpenChange={onOpenChange} title={data?.receiptNumber ?? "Detail Receipt"} description="Ringkasan Goods Receipt." className="max-w-3xl w-[calc(100vw-1.5rem)]">
       {query.isPending ? (
         <LoadingState label="Memuat detail…" />
       ) : !data ? (
         <p className="py-10 text-center text-sm text-muted-foreground">Gagal memuat detail.</p>
       ) : (
         <div className="flex flex-col gap-5">
-          <div className="grid grid-cols-2 gap-4 text-sm">
+          <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
             <div className="flex flex-col gap-1">
               <span className="text-[10px] uppercase tracking-wide text-muted-foreground">PO</span>
               <span className="font-mono text-xs">{data.purchaseOrder?.orderNumber ?? "—"}</span>
@@ -81,9 +81,9 @@ export default function ReceiptDetail({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-[11px] uppercase tracking-wide">Varian</TableHead>
-                  <TableHead className="text-right text-[11px] uppercase tracking-wide">Qty</TableHead>
-                  <TableHead className="text-right text-[11px] uppercase tracking-wide">Unit Cost</TableHead>
+                  <TableHead>Varian</TableHead>
+                  <TableHead className="text-right">Qty</TableHead>
+                  <TableHead className="text-right">Unit Cost</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
