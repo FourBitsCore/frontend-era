@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { DotsThreeVertical, FileText } from "@phosphor-icons/react";
+import { DotsThreeVertical, FileText, Eye, PencilSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
@@ -11,7 +12,7 @@ import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { formatMoney, formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,6 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import JournalFormDialog from "./journal-form";
 
 type JournalRow = {
   id: string;
@@ -39,15 +39,16 @@ type JournalRow = {
 };
 
 export default function JournalsClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("journal_entries:create");
+  const canUpdate = hasPermission("journal_entries:update");
   const canPost = hasPermission("journal_entries:post");
   const canVoid = hasPermission("journal_entries:void");
 
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string>("");
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [confirm, setConfirm] = useState<{ id: string; action: "post" | "void"; label: string; desc: string } | null>(null);
 
   const { rows, meta, isPending, error, refetch } = usePaginatedList<JournalRow>({
@@ -80,7 +81,7 @@ export default function JournalsClient() {
         description="Catat jurnal manual. Jurnal harus balance (total debit = total kredit)."
         actions={
           canCreate ? (
-            <Button size="sm" onClick={() => setDialogOpen(true)} className="rounded-full active:scale-[0.98]">
+            <Button size="sm" onClick={() => router.push("/accounting/journals/new")} className="rounded-full active:scale-[0.98]">
               Buat Jurnal
             </Button>
           ) : null
@@ -100,7 +101,7 @@ export default function JournalsClient() {
           </Select>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -117,7 +118,7 @@ export default function JournalsClient() {
               {isPending ? (
                 <TableRow><TableCell colSpan={7}><SkeletonRows count={4} /></TableCell></TableRow>
               ) : error ? (
-                <TableRow><TableCell colSpan={7}><div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground"><span>Gagal memuat.</span><Button size="sm" variant="outline" onClick={() => refetch()}>Muat ulang</Button></div></TableCell></TableRow>
+                <TableRow><TableCell colSpan={7}><LoadError onRetry={() => refetch()} /></TableCell></TableRow>
               ) : rows.length === 0 ? (
                 <TableRow><TableCell colSpan={7}><EmptyState title="Belum ada jurnal" description="Buat jurnal untuk mencatat transaksi manual." /></TableCell></TableRow>
               ) : (
@@ -130,25 +131,31 @@ export default function JournalsClient() {
                     <TableCell className="text-right font-mono tabular-nums">{formatMoney(row.totalCredit)}</TableCell>
                     <TableCell><StatusBadge status={row.status} /></TableCell>
                     <TableCell className="text-right">
-                      {["draft","posted"].includes(row.status) && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="size-8"><DotsThreeVertical className="size-4" weight="light" /></Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-44">
-                            {row.status === "draft" && canPost && (
-                              <DropdownMenuItem onSelect={() => setConfirm({ id: row.id, action: "post", label: "Post Jurnal", desc: "Jurnal akan diposting dan tidak bisa diedit." })} className="gap-2">
-                                <FileText className="size-3.5" weight="light" /> Post
-                              </DropdownMenuItem>
-                            )}
-                            {row.status === "posted" && canVoid && (
-                              <DropdownMenuItem onSelect={() => setConfirm({ id: row.id, action: "void", label: "Void Jurnal", desc: "Jurnal akan dibatalkan dengan reversal." })} className="gap-2 text-destructive focus:text-destructive">
-                                Void
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="size-8"><DotsThreeVertical className="size-4" weight="light" /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuItem onSelect={() => router.push(`/accounting/journals/${row.id}`)} className="gap-2">
+                            <Eye className="size-3.5" weight="light" /> Detail
+                          </DropdownMenuItem>
+                          {row.status === "draft" && canUpdate && (
+                            <DropdownMenuItem onSelect={() => router.push(`/accounting/journals/${row.id}/edit`)} className="gap-2">
+                              <PencilSimple className="size-3.5" weight="light" /> Edit
+                            </DropdownMenuItem>
+                          )}
+                          {row.status === "draft" && canPost && (
+                            <DropdownMenuItem onSelect={() => setConfirm({ id: row.id, action: "post", label: "Post Jurnal", desc: "Jurnal akan diposting dan tidak bisa diedit." })} className="gap-2">
+                              <FileText className="size-3.5" weight="light" /> Post
+                            </DropdownMenuItem>
+                          )}
+                          {row.status === "posted" && canVoid && (
+                            <DropdownMenuItem onSelect={() => setConfirm({ id: row.id, action: "void", label: "Void Jurnal", desc: "Jurnal akan dibatalkan dengan reversal." })} className="gap-2 text-destructive focus:text-destructive">
+                              Void
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))
@@ -158,8 +165,6 @@ export default function JournalsClient() {
           <PaginationControls meta={meta} page={page} onPageChange={setPage} />
         </div>
       </div>
-
-      <JournalFormDialog open={dialogOpen} onOpenChange={setDialogOpen} onSaved={invalidate} />
 
       <ConfirmDialog
         open={Boolean(confirm)}

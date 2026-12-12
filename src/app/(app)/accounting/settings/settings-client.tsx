@@ -65,7 +65,7 @@ export default function SettingsClient() {
         description="Pemetaan akun untuk jurnal otomatis. Hanya akun yang relevan yang ditampilkan."
       />
 
-      <div className="rounded-xl border border-black/5 bg-card p-6 dark:border-white/[0.08]">
+      <div className="rounded-xl border border-border bg-card p-6 dark:border-border">
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {SETTING_FIELDS.map((field) => (
             <div key={field.key} className="flex flex-col gap-2">

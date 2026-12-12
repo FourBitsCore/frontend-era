@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
 import { FormDialog } from "@/components/form-dialog";
 import { StatusBadge } from "@/components/status-badge";
-import { LoadingState } from "@/components/loading-state";
+import { LoadError, LoadingState } from "@/components/loading-state";
 import { formatMoney, formatQuantity, formatDate } from "@/lib/format";
 import {
   Table,
@@ -69,7 +69,7 @@ export default function OrderDetail({
       {query.isPending ? (
         <LoadingState label="Memuat detail…" />
       ) : !data ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">Gagal memuat detail.</p>
+        <LoadError description="Gagal memuat detail purchase order." />
       ) : (
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
@@ -94,7 +94,7 @@ export default function OrderDetail({
             ) : null}
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-black/5 dark:border-white/[0.08]">
+          <div className="overflow-hidden rounded-xl border border-border dark:border-border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -135,7 +135,7 @@ export default function OrderDetail({
               <span className="text-muted-foreground">Pajak</span>
               <span className="tabular-nums">{formatMoney(data.taxTotal)}</span>
             </div>
-            <div className="mt-1 flex justify-between border-t border-black/5 pt-2 dark:border-white/[0.08]">
+            <div className="mt-1 flex justify-between border-t border-border pt-2 dark:border-border">
               <span className="font-medium">Total</span>
               <span className="font-semibold tabular-nums">{formatMoney(data.total)}</span>
             </div>

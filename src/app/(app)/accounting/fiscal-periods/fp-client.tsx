@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DotsThreeVertical, LockOpen, Lock } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -11,7 +12,7 @@ import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -31,13 +32,13 @@ type FpRow = {
 };
 
 export default function FiscalPeriodsClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("fiscal_periods:create");
   const canUpdate = hasPermission("fiscal_periods:update");
 
   const [page, setPage] = useState(1);
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [confirm, setConfirm] = useState<{ id: string; action: "close" | "open"; label: string; desc: string } | null>(null);
 
   const { rows, meta, isPending, error, refetch } = usePaginatedList<FpRow>({
@@ -70,7 +71,7 @@ export default function FiscalPeriodsClient() {
         description="Kelola periode akuntansi. Periode tertutup tidak bisa menerima jurnal baru."
         actions={
           canCreate ? (
-            <Button size="sm" onClick={() => setDialogOpen(true)} className="rounded-full active:scale-[0.98]">
+            <Button size="sm" onClick={() => router.push("/accounting/fiscal-periods/new")} className="rounded-full active:scale-[0.98]">
               Tambah Periode
             </Button>
           ) : null
@@ -78,7 +79,7 @@ export default function FiscalPeriodsClient() {
       />
 
       <div className="flex flex-col gap-4">
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -93,7 +94,7 @@ export default function FiscalPeriodsClient() {
               {isPending ? (
                 <TableRow><TableCell colSpan={5}><SkeletonRows count={4} /></TableCell></TableRow>
               ) : error ? (
-                <TableRow><TableCell colSpan={5}><div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground"><span>Gagal memuat.</span><Button size="sm" variant="outline" onClick={() => refetch()}>Muat ulang</Button></div></TableCell></TableRow>
+                <TableRow><TableCell colSpan={5}><LoadError onRetry={() => refetch()} /></TableCell></TableRow>
               ) : rows.length === 0 ? (
                 <TableRow><TableCell colSpan={5}><EmptyState title="Belum ada periode" description="Tambah periode fiskal untuk mulai mencatat jurnal." /></TableCell></TableRow>
               ) : (
@@ -133,8 +134,6 @@ export default function FiscalPeriodsClient() {
         </div>
       </div>
 
-      <FiscalPeriodFormDialog open={dialogOpen} onOpenChange={setDialogOpen} onSaved={invalidate} />
-
       <ConfirmDialog
         open={Boolean(confirm)}
         onOpenChange={(o) => { if (!o) setConfirm(null); }}
@@ -145,44 +144,6 @@ export default function FiscalPeriodsClient() {
         loading={actionMut.isPending}
         variant="default"
       />
-    </div>
-  );
-}
-
-function FiscalPeriodFormDialog({
-  open,
-  onOpenChange,
-  onSaved,
-}: { open: boolean; onOpenChange: (o: boolean) => void; onSaved: () => void }) {
-  return (
-    <div>
-      {open && (
-        <form className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md bg-card rounded-2xl p-6 shadow-xl">
-            <h3 className="text-lg font-semibold mb-4">Tambah Periode Fiskal</h3>
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <label className="text-[11px] uppercase tracking-wide text-muted-foreground">Nama *</label>
-                <input className="h-9 text-sm border border-black/5 rounded-lg px-3" placeholder="2025" />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-2">
-                  <label className="text-[11px] uppercase tracking-wide text-muted-foreground">Mulai *</label>
-                  <input type="date" className="h-9 text-sm border border-black/5 rounded-lg px-3" />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <label className="text-[11px] uppercase tracking-wide text-muted-foreground">Berakhir *</label>
-                  <input type="date" className="h-9 text-sm border border-black/5 rounded-lg px-3" />
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" className="px-4 py-2 text-sm rounded-full border border-black/5" onClick={() => onOpenChange(false)}>Batal</button>
-                <button type="button" className="px-4 py-2 text-sm rounded-full bg-black text-white active:scale-[0.98]">Tambah</button>
-              </div>
-            </div>
-          </div>
-        </form>
-      )}
     </div>
   );
 }

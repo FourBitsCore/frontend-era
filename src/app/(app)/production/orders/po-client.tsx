@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { DotsThreeVertical } from "@phosphor-icons/react";
+import { DotsThreeVertical, Eye } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
@@ -11,7 +12,7 @@ import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { formatDate, formatQuantity } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ import {
 type PoRow = {
   id: string;
   orderNumber: string;
-  bom: { version: string; finishedVariant: { sku: string } };
+  bom: { version: string; finishedVariant?: { sku: string } | null } | null;
   warehouse: { name: string };
   quantity: string;
   plannedDate: string;
@@ -36,24 +37,19 @@ type PoRow = {
 };
 
 export default function ProductionOrdersClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("production_orders:create");
-  const canUpdate = hasPermission("production_orders:update");
 
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string>("");
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [confirm, setConfirm] = useState<{ id: string; action: string; label: string; desc: string } | null>(null);
 
   const { rows, meta, isPending, error, refetch } = usePaginatedList<PoRow>({
     path: "/production-orders",
     params: { page, limit: 20, status: status || undefined, sort: "createdAt:desc" },
   });
-
-  function invalidate() {
-    queryClient.invalidateQueries({ queryKey: scopedKey(["/production-orders"]) });
-  }
 
   const actionMut = useMutation({
     mutationFn: ({ id, action }: { id: string; action: string }) =>
@@ -81,7 +77,7 @@ export default function ProductionOrdersClient() {
         description="Order produksi — merencanakan hingga menyelesaikan."
         actions={
           canCreate ? (
-            <Button size="sm" onClick={() => {}} className="rounded-full active:scale-[0.98]">
+            <Button size="sm" onClick={() => router.push("/production/orders/new")} className="rounded-full active:scale-[0.98]">
               Buat Production Order
             </Button>
           ) : null
@@ -99,7 +95,7 @@ export default function ProductionOrdersClient() {
           </Select>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -114,29 +110,33 @@ export default function ProductionOrdersClient() {
             </TableHeader>
             <TableBody>
               {isPending ? (<TableRow><TableCell colSpan={7}><SkeletonRows count={4} /></TableCell></TableRow>) : error ? (
-                <TableRow><TableCell colSpan={7}><div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground"><span>Gagal memuat.</span><Button size="sm" variant="outline" onClick={() => refetch()}>Muat ulang</Button></div></TableCell></TableRow>
+                <TableRow><TableCell colSpan={7}><LoadError onRetry={() => refetch()} description="Gagal memuat daftar production order." /></TableCell></TableRow>
               ) : rows.length === 0 ? (
                 <TableRow><TableCell colSpan={7}><EmptyState title="Belum ada production order" /></TableCell></TableRow>
               ) : (
                 rows.map((row) => (
                   <TableRow key={row.id} className="transition-colors hover:bg-muted/40">
                     <TableCell className="font-mono text-xs font-medium">{row.orderNumber}</TableCell>
-                    <TableCell className="text-xs">{row.bom.finishedVariant.sku} v{row.bom.version}</TableCell>
+                    <TableCell className="text-xs">{row.bom?.finishedVariant?.sku ?? "—"} v{row.bom?.version ?? "-"}</TableCell>
                     <TableCell className="text-sm">{row.warehouse.name}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatQuantity(row.quantity)}</TableCell>
                     <TableCell className="text-xs">{formatDate(row.plannedDate)}</TableCell>
                     <TableCell><StatusBadge status={row.status} /></TableCell>
                     <TableCell className="text-right">
-                      {TRANSITIONS.filter(t => t.valid.includes(row.status) && hasPermission(t.perm)).map((action) => (
-                        <DropdownMenu key={action.action}>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="size-8"><DotsThreeVertical className="size-4" weight="light" /></Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-44">
-                            <DropdownMenuItem onSelect={() => setConfirm({ id: row.id, action: action.action, label: action.label, desc: action.label })} className="gap-2">{action.label}</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      ))}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="size-8"><DotsThreeVertical className="size-4" weight="light" /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuItem onSelect={() => router.push(`/production/orders/${row.id}`)} className="gap-2">
+                            <Eye className="size-3.5" weight="light" />
+                            Detail
+                          </DropdownMenuItem>
+                          {TRANSITIONS.filter(t => t.valid.includes(row.status) && hasPermission(t.perm)).map((action) => (
+                            <DropdownMenuItem key={action.action} onSelect={() => setConfirm({ id: row.id, action: action.action, label: action.label, desc: action.label })} className="gap-2">{action.label}</DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))

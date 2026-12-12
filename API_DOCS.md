@@ -580,6 +580,19 @@ Roles tersedia: `ADMIN`, `MANAGER`, `SALES`, `PURCHASING`, `WAREHOUSE`, `ACCOUNT
 | **ACCOUNTING** | `accounts:*`, `fiscal_periods:create/update`, `journal_entries:*`, `accounting_settings:*`, `reports:read`, `audit_logs:read`, `customers:read`, `suppliers:read`, `*_invoices:read`, `*_payments:read`, `expenses:*`, `cash_accounts:create/read` |
 | **PRODUCTION** | `work_centers:*`, `bill_of_materials:*`, `production_orders:*`, `products:read`, `product_variants:read`, `stock:read` |
 
+### GET `/roles`
+
+Permission: `approval_workflows:read`
+
+**Response:**
+```json
+{
+  "data": [
+    { "id": "uuid", "code": "MANAGER", "name": "Manager" }
+  ]
+}
+```
+
 ---
 
 ## 8. Customers

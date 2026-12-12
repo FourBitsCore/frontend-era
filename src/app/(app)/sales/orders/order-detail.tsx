@@ -1,11 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
-import { scopedKey } from "@/lib/query-keys";
+import { useEntityRecord } from "@/hooks/use-entity-record";
 import { FormDialog } from "@/components/form-dialog";
+import { LoadError } from "@/components/loading-state";
 import { StatusBadge } from "@/components/status-badge";
-import { LoadingState } from "@/components/loading-state";
 import { formatMoney, formatQuantity, formatDate } from "@/lib/format";
 import {
   Table,
@@ -18,66 +16,62 @@ import {
 
 interface ItemLine {
   id: string;
-  variant: { id: string; sku: string; variantName: string };
+  variant: { id: string; sku: string; variantName: string } | null;
   quantity: string;
   unitPrice: string;
   discountAmount: string;
-  tax?: { code: string; rate: string };
-  subtotal: string;
+  lineTotal: string;
 }
 
 interface OrderDetailData {
   id: string;
   orderNumber: string;
-  customer: { id: string; name: string; code: string };
-  branch?: { id: string; name: string };
-  quotation?: { id: string; quotationNumber: string };
+  customer: { id: string; name: string; code: string } | null;
+  branch?: { id: string; name: string } | null;
+  quotation?: { id: string; quotationNumber: string } | null;
   orderDate: string;
-  notes?: string;
+  notes?: string | null;
   status: string;
   items: ItemLine[];
   subtotal: string;
-  discountTotal: string;
-  taxTotal: string;
-  total: string;
+  discountAmount: string;
+  taxAmount: string;
+  totalAmount: string;
 }
 
 export default function OrderDetail({
-  open,
-  onOpenChange,
   id,
+  onClose,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   id: string;
+  onClose: () => void;
 }) {
-  const query = useQuery({
-    queryKey: [...scopedKey(["/sales-orders", id])],
-    queryFn: () => api.get<OrderDetailData>(`/sales-orders/${id}`),
-    enabled: open,
-  });
-
-  const data = query.data;
+  const { data, isPending, error } = useEntityRecord<OrderDetailData>(
+    "/sales-orders",
+    id,
+  );
 
   return (
     <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
       title={data?.orderNumber ?? "Detail Sales Order"}
       description="Ringkasan pesanan dan perhitungan total."
       className="max-w-3xl w-[calc(100vw-1.5rem)]"
     >
-      {query.isPending ? (
-        <LoadingState label="Memuat detail…" />
-      ) : !data ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">Gagal memuat detail.</p>
+      {isPending ? (
+        <div className="py-10 text-center text-sm text-muted-foreground">Memuat detail…</div>
+      ) : error || !data ? (
+        <LoadError description="Gagal memuat detail sales order." />
       ) : (
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
             <div className="flex flex-col gap-1">
               <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Pelanggan</span>
-              <span className="font-medium">{data.customer.name}</span>
-              <span className="font-mono text-xs text-muted-foreground">{data.customer.code}</span>
+              <span className="font-medium">{data.customer?.name ?? "—"}</span>
+              <span className="font-mono text-xs text-muted-foreground">{data.customer?.code ?? ""}</span>
             </div>
             <div className="flex flex-col items-end gap-1">
               <StatusBadge status={data.status} />
@@ -97,7 +91,7 @@ export default function OrderDetail({
             ) : null}
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-black/5 dark:border-white/[0.08]">
+          <div className="overflow-hidden rounded-xl border border-border dark:border-border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -112,8 +106,8 @@ export default function OrderDetail({
                 {data.items.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell className="text-sm font-medium">
-                      {item.variant.variantName}
-                      <span className="ml-2 font-mono text-xs text-muted-foreground">{item.variant.sku}</span>
+                      {item.variant?.variantName ?? "—"}
+                      <span className="ml-2 font-mono text-xs text-muted-foreground">{item.variant?.sku ?? ""}</span>
                     </TableCell>
                     <TableCell className="text-right text-xs tabular-nums">
                       {formatQuantity(item.quantity)}
@@ -125,7 +119,7 @@ export default function OrderDetail({
                       {formatMoney(item.discountAmount)}
                     </TableCell>
                     <TableCell className="text-right text-xs font-medium tabular-nums">
-                      {formatMoney(item.subtotal)}
+                      {formatMoney(item.lineTotal)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -140,15 +134,15 @@ export default function OrderDetail({
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Diskon</span>
-              <span className="tabular-nums">{formatMoney(data.discountTotal)}</span>
+              <span className="tabular-nums">{formatMoney(data.discountAmount)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Pajak</span>
-              <span className="tabular-nums">{formatMoney(data.taxTotal)}</span>
+              <span className="tabular-nums">{formatMoney(data.taxAmount)}</span>
             </div>
-            <div className="mt-1 flex justify-between border-t border-black/5 pt-2 dark:border-white/[0.08]">
+            <div className="mt-1 flex justify-between border-t border-border pt-2 dark:border-border">
               <span className="font-medium">Total</span>
-              <span className="font-semibold tabular-nums">{formatMoney(data.total)}</span>
+              <span className="font-semibold tabular-nums">{formatMoney(data.totalAmount)}</span>
             </div>
           </div>
 

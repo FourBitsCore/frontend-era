@@ -2,13 +2,14 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Envelope, Key, SignIn, SpinnerGap } from "@phosphor-icons/react";
+import { Envelope, Key, SignIn, SpinnerGap, WarningOctagon } from "@phosphor-icons/react";
 import { api, ApiError } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth";
-import type { LoginResponse } from "@/lib/api-types";
+import type { LoginResponse, MeResponse } from "@/lib/api-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function LoginForm() {
   const router = useRouter();
@@ -17,6 +18,8 @@ export function LoginForm() {
   const booted = useAuthStore((s) => s.booted);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated());
   const setSession = useAuthStore((s) => s.setSession);
+  const setMe = useAuthStore((s) => s.setMe);
+  const setBooted = useAuthStore((s) => s.setBooted);
 
   useEffect(() => {
     if (booted && isAuthenticated) {
@@ -35,6 +38,18 @@ export function LoginForm() {
     try {
       const data = await api.post<LoginResponse>("/auth/login", { username, password });
       setSession(data);
+      try {
+        const me = await api.get<MeResponse>("/auth/me");
+        setMe({
+          user: me.user,
+          companies: me.companies,
+          roles: me.roles,
+          permissions: me.permissions,
+        });
+      } catch {
+        // /auth/me gagal: biarkan AuthBootstrap pada reload berikutnya yang mengisi.
+      }
+      setBooted(true);
       router.replace(next);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Gagal masuk. Coba lagi.");
@@ -46,7 +61,7 @@ export function LoginForm() {
   return (
     <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <Label htmlFor="username" className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+        <Label htmlFor="username" className="text-sm font-medium text-foreground">
           Username
         </Label>
         <div className="relative">
@@ -67,7 +82,7 @@ export function LoginForm() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="password" className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+        <Label htmlFor="password" className="text-sm font-medium text-foreground">
           Password
         </Label>
         <div className="relative">
@@ -89,13 +104,16 @@ export function LoginForm() {
       </div>
 
       {error ? (
-        <p className="text-sm text-destructive">{error}</p>
+        <Alert variant="destructive" className="p-3">
+          <WarningOctagon className="size-5" weight="fill" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : null}
 
       <Button
         type="submit"
         disabled={loading}
-        className="mt-2 h-11 w-full rounded-full transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]"
+        className="mt-2 h-11 w-full rounded-lg"
       >
         {loading ? (
           <SpinnerGap className="size-4 animate-spin" weight="light" />

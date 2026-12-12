@@ -6,9 +6,8 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { formatQuantity } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -78,7 +77,7 @@ export default function StockClient() {
       />
 
       {!canRead ? (
-        <div className="rounded-2xl border border-black/5 bg-card px-6 py-12 text-center dark:border-white/[0.08]">
+        <div className="rounded-2xl border border-border bg-card px-6 py-12 text-center dark:border-border">
           <p className="text-muted-foreground">Tidak memiliki akses untuk melihat modul ini.</p>
         </div>
       ) : (
@@ -114,7 +113,7 @@ export default function StockClient() {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -135,12 +134,7 @@ export default function StockClient() {
                 ) : error ? (
                   <TableRow>
                     <TableCell colSpan={7}>
-                      <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
-                        <span>Gagal memuat data stok.</span>
-                        <Button size="sm" variant="outline" onClick={() => refetch()}>
-                          Muat ulang
-                        </Button>
-                      </div>
+                      <LoadError description="Gagal memuat data stok." onRetry={() => refetch()} />
                     </TableCell>
                   </TableRow>
                 ) : rows.length === 0 ? (

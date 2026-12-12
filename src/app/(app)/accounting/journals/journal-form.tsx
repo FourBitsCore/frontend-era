@@ -29,10 +29,19 @@ type LineDraft = {
   description: string;
 };
 
+type JournalTarget = {
+  id: string;
+  journalDate: string;
+  description: string;
+  referenceType: string | null;
+  lines: { accountId: string; debit: string | null; credit: string | null; description: string | null }[];
+};
+
 interface JournalFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
+  target?: JournalTarget | null;
 }
 
 const REFERENCE_TYPES = [
@@ -49,17 +58,18 @@ function newLine(): LineDraft {
   return { key: crypto.randomUUID(), accountId: "", debit: "", credit: "", description: "" };
 }
 
-export default function JournalFormDialog({ open, onOpenChange, onSaved }: JournalFormProps) {
+export default function JournalFormDialog({ open, onOpenChange, onSaved, target }: JournalFormProps) {
   return (
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Jurnal Baru"
+      title={target ? "Edit Jurnal" : "Jurnal Baru"}
       description="Setiap baris wajib memiliki debit ATAU credit. Total debit harus sama dengan total credit."
       className="max-w-3xl"
     >
       <JournalForm
-        key="new"
+        key={target?.id ?? "new"}
+        target={target ?? null}
         onSaved={onSaved}
         onClose={() => onOpenChange(false)}
       />
@@ -68,19 +78,32 @@ export default function JournalFormDialog({ open, onOpenChange, onSaved }: Journ
 }
 
 function JournalForm({
+  target,
   onSaved,
   onClose,
 }: {
+  target: JournalTarget | null;
   onSaved: () => void;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const isEdit = Boolean(target);
 
-  const [journalDate, setJournalDate] = useState("");
-  const [description, setDescription] = useState("");
-  const [referenceType, setReferenceType] = useState("");
+  const [journalDate, setJournalDate] = useState(target?.journalDate?.slice(0, 10) ?? "");
+  const [description, setDescription] = useState(target?.description ?? "");
+  const [referenceType, setReferenceType] = useState(target?.referenceType ?? "");
   const [referenceId, setReferenceId] = useState("");
-  const [lines, setLines] = useState<LineDraft[]>([newLine(), newLine()]);
+  const [lines, setLines] = useState<LineDraft[]>(
+    target
+      ? target.lines.map((l) => ({
+          key: crypto.randomUUID(),
+          accountId: l.accountId,
+          debit: l.debit ?? "",
+          credit: l.credit ?? "",
+          description: l.description ?? "",
+        }))
+      : [newLine(), newLine()],
+  );
 
   const { data: accounts } = useQuery({
     queryKey: scopedKey(["/chart-of-accounts"]),
@@ -101,9 +124,12 @@ function JournalForm({
   );
 
   const saveHandler = useMutation({
-    mutationFn: (data: Record<string, unknown>) => api.post("/journal-entries", data),
+    mutationFn: (data: Record<string, unknown>) =>
+      isEdit && target
+        ? api.patch(`/journal-entries/${target.id}`, data)
+        : api.post("/journal-entries", data),
     onSuccess: () => {
-      toast.success("Jurnal dibuat");
+      toast.success(isEdit ? "Jurnal diperbarui" : "Jurnal dibuat");
       queryClient.invalidateQueries({ queryKey: scopedKey(["/journal-entries"]) });
       onSaved();
       onClose();
@@ -207,7 +233,7 @@ function JournalForm({
           {lines.map((line) => (
             <div
               key={line.key}
-              className="grid grid-cols-12 items-end gap-2 rounded-lg border border-black/5 bg-muted/20 p-2 dark:border-white/[0.08]"
+              className="grid grid-cols-12 items-end gap-2 rounded-lg border border-border bg-muted/20 p-2 dark:border-border"
             >
               <div className="col-span-3 flex flex-col gap-1">
                 <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">Akun *</Label>
@@ -283,7 +309,7 @@ function JournalForm({
         </Button>
       </div>
 
-      <div className="flex items-center justify-between rounded-lg border border-black/5 px-3 py-2 text-sm dark:border-white/[0.08]">
+      <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm dark:border-border">
         <div className="flex gap-4">
           <span className="text-xs text-muted-foreground">Debit: <span className="font-medium tabular-nums text-foreground">{formatMoney(totalDebit.toFixed(2))}</span></span>
           <span className="text-xs text-muted-foreground">Credit: <span className="font-medium tabular-nums text-foreground">{formatMoney(totalCredit.toFixed(2))}</span></span>
@@ -310,7 +336,7 @@ function JournalForm({
           }
           className="rounded-full transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]"
         >
-          {saveHandler.isPending ? "Menyimpan…" : "Simpan draft"}
+          {saveHandler.isPending ? "Menyimpan…" : isEdit ? "Perbarui draft" : "Simpan draft"}
         </Button>
       </div>
     </form>

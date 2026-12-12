@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DotsThreeVertical, PencilSimple, TrashSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -11,7 +12,7 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import SupplierFormDialog from "./supplier-form";
 
 type SupplierRow = {
   id: string;
@@ -53,6 +53,7 @@ type SupplierRow = {
 };
 
 export default function SuppliersClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("suppliers:create");
@@ -62,9 +63,6 @@ export default function SuppliersClient() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 350);
   const [status, setStatus] = useState<string>("");
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<SupplierRow | null>(null);
 
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateTarget, setDeactivateTarget] = useState<SupplierRow | null>(null);
@@ -99,17 +97,11 @@ export default function SuppliersClient() {
   });
 
   function openCreate() {
-    setEditTarget(null);
-    setDialogOpen(true);
+    router.push("/catalog/suppliers/new");
   }
 
   function openEdit(row: SupplierRow) {
-    setEditTarget(row);
-    setDialogOpen(true);
-  }
-
-  function onSaved() {
-    invalidate();
+    router.push(`/catalog/suppliers/${row.id}/edit`);
   }
 
   return (
@@ -164,7 +156,7 @@ export default function SuppliersClient() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -186,12 +178,7 @@ export default function SuppliersClient() {
               ) : error ? (
                 <TableRow>
                   <TableCell colSpan={6}>
-                    <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
-                      <span>Gagal memuat data pemasok.</span>
-                      <Button size="sm" variant="outline" onClick={() => refetch()}>
-                        Muat ulang
-                      </Button>
-                    </div>
+                    <LoadError onRetry={() => refetch()} description="Gagal memuat data pemasok." />
                   </TableCell>
                 </TableRow>
               ) : rows.length === 0 ? (
@@ -264,13 +251,6 @@ export default function SuppliersClient() {
           <PaginationControls meta={meta} page={page} onPageChange={setPage} />
         </div>
       </div>
-
-      <SupplierFormDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        target={editTarget}
-        onSaved={onSaved}
-      />
 
       <ConfirmDialog
         open={deactivateOpen}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DotsThreeVertical, PencilSimple, TrashSimple, Eye, Cube } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
@@ -9,13 +10,11 @@ import { scopedKey } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores/auth";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import { formatMoney } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState } from "@/components/loading-state";
+import { EmptyState, LoadError } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { FormDialog } from "@/components/form-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -26,21 +25,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import ProductFormDialog from "./product-form";
 
 type ProductRow = {
   id: string;
@@ -59,23 +49,6 @@ type ProductRow = {
   createdAt: string;
 };
 
-type ProductVariant = {
-  id: string;
-  productId: string;
-  sku: string;
-  barcode: string | null;
-  variantName: string | null;
-  unitId: string | null;
-  costPrice: string;
-  sellingPrice: string;
-  weightGram: string | null;
-  status: string;
-};
-
-type ProductDetail = ProductRow & {
-  variants: ProductVariant[];
-};
-
 const PRODUCT_TYPES = [
   { value: "simple", label: "Simple" },
   { value: "variable", label: "Variable" },
@@ -89,6 +62,7 @@ function productTypeLabel(value: string): string {
 }
 
 export default function ProductsClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("products:create");
@@ -99,11 +73,6 @@ export default function ProductsClient() {
   const debouncedSearch = useDebouncedValue(search, 350);
   const [productType, setProductType] = useState<string>("");
   const [status, setStatus] = useState<string>("");
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<ProductRow | null>(null);
-
-  const [detailId, setDetailId] = useState<string | null>(null);
 
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateTarget, setDeactivateTarget] = useState<ProductRow | null>(null);
@@ -118,12 +87,6 @@ export default function ProductsClient() {
       status: status || undefined,
       sort: "createdAt:desc",
     },
-  });
-
-  const detailQuery = useQuery<ProductDetail>({
-    queryKey: [...scopedKey(["/products", String(detailId)])],
-    queryFn: () => api.get(`/products/${detailId}`),
-    enabled: Boolean(detailId),
   });
 
   function invalidate() {
@@ -145,25 +108,15 @@ export default function ProductsClient() {
   });
 
   function openCreate() {
-    setEditTarget(null);
-    setDialogOpen(true);
+    router.push("/catalog/products/new");
   }
 
   function openEdit(row: ProductRow) {
-    setEditTarget(row);
-    setDialogOpen(true);
+    router.push(`/catalog/products/${row.id}/edit`);
   }
 
   function openDetail(row: ProductRow) {
-    setDetailId(row.id);
-  }
-
-  function closeDetail() {
-    setDetailId(null);
-  }
-
-  function onSaved() {
-    invalidate();
+    router.push(`/catalog/products/${row.id}`);
   }
 
   return (
@@ -248,14 +201,9 @@ export default function ProductsClient() {
             ))}
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center gap-2 rounded-2xl border border-black/5 bg-card py-16 text-sm text-muted-foreground dark:border-white/[0.08]">
-            <span>Gagal memuat data produk.</span>
-            <Button size="sm" variant="outline" onClick={() => refetch()}>
-              Muat ulang
-            </Button>
-          </div>
+          <LoadError onRetry={() => refetch()} description="Gagal memuat data produk." />
         ) : rows.length === 0 ? (
-          <div className="rounded-2xl border border-black/5 bg-card dark:border-white/[0.08]">
+          <div className="rounded-2xl border border-border bg-card dark:border-border">
             <EmptyState
               title="Belum ada produk"
               description="Tambah produk pertama untuk mulai mengelola inventori dan penjualan."
@@ -278,78 +226,12 @@ export default function ProductsClient() {
                 />
               ))}
             </div>
-            <div className="overflow-hidden rounded-2xl border border-black/5 bg-card dark:border-white/[0.08]">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card dark:border-border">
               <PaginationControls meta={meta} page={page} onPageChange={setPage} />
             </div>
           </>
         )}
       </div>
-
-      <ProductFormDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        target={editTarget}
-        onSaved={onSaved}
-      />
-
-      <FormDialog
-        open={Boolean(detailId)}
-        onOpenChange={(o) => {
-          if (!o) closeDetail();
-        }}
-        title="Detail Produk"
-        description={detailQuery.data ? `${detailQuery.data.code} · ${detailQuery.data.name}` : undefined}
-        className="max-w-2xl"
-      >
-        {detailQuery.isPending ? (
-          <div className="py-10 text-center text-sm text-muted-foreground">Memuat…</div>
-        ) : detailQuery.error || !detailQuery.data ? (
-          <div className="py-10 text-center text-sm text-muted-foreground">Gagal memuat detail.</div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4 text-xs">
-              <Row label="Tipe Produk" value={productTypeLabel(detailQuery.data!.productType)} />
-              <Row label="Status" value={detailQuery.data!.status} />
-              <Row label="Base Unit" value={detailQuery.data!.baseUnit ? `${detailQuery.data!.baseUnit.code} · ${detailQuery.data!.baseUnit.name}` : detailQuery.data!.baseUnitId ?? "—"} />
-              <Row label="Pelacakan" value={detailQuery.data!.trackBatch && detailQuery.data!.trackSerial ? "Batch + Serial" : detailQuery.data!.trackBatch ? "Batch" : detailQuery.data!.trackSerial ? "Serial" : "—"} />
-            </div>
-            <div className="overflow-hidden rounded-xl border border-black/5 dark:border-white/[0.08]">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>SKU</TableHead>
-                    <TableHead>Varian</TableHead>
-                    <TableHead>Cost</TableHead>
-                    <TableHead>Harga Jual</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {detailQuery.data.variants.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={5} className="py-8 text-center text-xs text-muted-foreground">
-                        Belum ada varian.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    detailQuery.data.variants.map((v) => (
-                      <TableRow key={v.id}>
-                        <TableCell className="font-mono text-xs tabular-nums">{v.sku}</TableCell>
-                        <TableCell className="text-xs">{v.variantName ?? "—"}</TableCell>
-                        <TableCell className="text-xs tabular-nums">{formatMoney(v.costPrice)}</TableCell>
-                        <TableCell className="text-xs tabular-nums">{formatMoney(v.sellingPrice)}</TableCell>
-                        <TableCell>
-                          <StatusBadge status={v.status} />
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-        )}
-      </FormDialog>
 
       <ConfirmDialog
         open={deactivateOpen}
@@ -367,14 +249,6 @@ export default function ProductsClient() {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</span>
-      <span className="font-medium capitalize">{value}</span>
-    </div>
-  );
-}
 
 function trackingLabel(row: ProductRow): string {
   return row.trackBatch && row.trackSerial

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DotsThreeVertical, PencilSimple, Star, TrashSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -10,7 +11,7 @@ import { useAuthStore } from "@/stores/auth";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { PageHeader } from "@/components/page-header";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -29,14 +30,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import BrandFormDialog, { BrandFormValues } from "./brand-form";
-
 type Brand = {
   id: string;
   name: string;
 };
 
 export default function BrandsClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("products:create");
@@ -46,8 +46,6 @@ export default function BrandsClient() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 350);
 
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<BrandFormValues | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Brand | null>(null);
 
   const { rows: brands, meta, isPending, error, refetch } = usePaginatedList<Brand>({
@@ -65,13 +63,11 @@ export default function BrandsClient() {
   }
 
   function openCreate() {
-    setEditTarget(null);
-    setDialogOpen(true);
+    router.push("/catalog/brands/new");
   }
 
   function openEdit(row: Brand) {
-    setEditTarget({ id: row.id, name: row.name });
-    setDialogOpen(true);
+    router.push(`/catalog/brands/${row.id}/edit`);
   }
 
   const deleteMut = useMutation({
@@ -118,7 +114,7 @@ export default function BrandsClient() {
           />
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -138,12 +134,7 @@ export default function BrandsClient() {
               ) : error ? (
                 <TableRow>
                   <TableCell colSpan={2}>
-                    <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
-                      <span>Gagal memuat data brand.</span>
-                      <Button size="sm" variant="outline" onClick={() => refetch()}>
-                        Muat ulang
-                      </Button>
-                    </div>
+                    <LoadError onRetry={() => refetch()} description="Gagal memuat data brand." />
                   </TableCell>
                 </TableRow>
               ) : brands.length === 0 ? (
@@ -200,13 +191,6 @@ export default function BrandsClient() {
           <PaginationControls meta={meta} page={page} onPageChange={setPage} />
         </div>
       </div>
-
-      <BrandFormDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        target={editTarget}
-        onSaved={onSaved}
-      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

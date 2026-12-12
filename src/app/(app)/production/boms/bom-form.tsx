@@ -78,7 +78,7 @@ function BomForm({
     queryKey: scopedKey(["/product-variants", "bom-ref"]),
     queryFn: () =>
       api.get<PaginatedResponse<VariantOption>>(
-        `/product-variants${toQueryString({ status: "active", limit: 200 })}`,
+        `/product-variants${toQueryString({ status: "active", limit: 100 })}`,
       ),
   });
 
@@ -227,7 +227,7 @@ function BomForm({
         {items.map((item) => (
           <div
             key={item.key}
-            className="flex flex-col gap-3 rounded-xl border border-black/5 p-3 dark:border-white/[0.08]"
+            className="flex flex-col gap-3 rounded-xl border border-border p-3 dark:border-border"
           >
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
               <div className="flex-1 flex flex-col gap-2">

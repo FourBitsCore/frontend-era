@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -17,10 +18,10 @@ import { scopedKey } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores/auth";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import { formatMoney, formatDate, formatQuantity } from "@/lib/format";
+import { formatMoney, formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -54,7 +55,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import RequestFormDialog from "./request-form";
 
 type RequestRow = {
   id: string;
@@ -63,23 +63,6 @@ type RequestRow = {
   requestDate: string;
   totalAmount: string;
   status: string;
-};
-
-type RequestItem = {
-  id: string;
-  variant: { id: string; sku: string; variantName: string } | null;
-  quantity: string;
-  notes: string | null;
-};
-
-type RequestDetail = {
-  id: string;
-  requestNumber: string;
-  branch: { code: string; name: string } | null;
-  requestDate: string;
-  notes: string | null;
-  status: string;
-  items: RequestItem[];
 };
 
 type SupplierOption = { id: string; code: string; name: string; status: string };
@@ -94,6 +77,7 @@ const STATUS_OPTIONS = [
 ];
 
 export default function RequestsClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("purchase_requests:create");
@@ -105,12 +89,6 @@ export default function RequestsClient() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 350);
   const [status, setStatus] = useState("");
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<RequestRow | null>(null);
-
-  const [detail, setDetail] = useState<RequestDetail | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
 
   const [transition, setTransition] = useState<{
     type: "submit" | "approve" | "reject" | "cancel";
@@ -136,17 +114,6 @@ export default function RequestsClient() {
     queryClient.invalidateQueries({ queryKey: scopedKey(["/purchase-requests"]) });
     queryClient.invalidateQueries({ queryKey: scopedKey(["/purchase-orders"]) });
   }
-
-  const detailMut = useMutation({
-    mutationFn: (id: string) => api.get<RequestDetail>(`/purchase-requests/${id}`),
-    onSuccess: (data) => {
-      setDetail(data);
-      setDetailOpen(true);
-    },
-    onError: (e) => {
-      toast.error(e instanceof ApiError ? e.message : "Gagal memuat detail");
-    },
-  });
 
   const transitionMut = useMutation({
     mutationFn: ({
@@ -205,17 +172,15 @@ export default function RequestsClient() {
   };
 
   function openCreate() {
-    setEditTarget(null);
-    setDialogOpen(true);
+    router.push("/purchasing/requests/new");
   }
 
   function openEdit(row: RequestRow) {
-    setEditTarget(row);
-    setDialogOpen(true);
+    router.push(`/purchasing/requests/${row.id}/edit`);
   }
 
-  function onSaved() {
-    invalidate();
+  function openDetail(row: RequestRow) {
+    router.push(`/purchasing/requests/${row.id}`);
   }
 
   return (
@@ -273,7 +238,7 @@ export default function RequestsClient() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -295,12 +260,7 @@ export default function RequestsClient() {
               ) : error ? (
                 <TableRow>
                   <TableCell colSpan={6}>
-                    <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
-                      <span>Gagal memuat data purchase request.</span>
-                      <Button size="sm" variant="outline" onClick={() => refetch()}>
-                        Muat ulang
-                      </Button>
-                    </div>
+                    <LoadError onRetry={() => refetch()} description="Gagal memuat data purchase request." />
                   </TableCell>
                 </TableRow>
               ) : rows.length === 0 ? (
@@ -340,7 +300,7 @@ export default function RequestsClient() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-44">
                           <DropdownMenuItem
-                            onSelect={() => detailMut.mutate(row.id)}
+                            onSelect={() => openDetail(row)}
                             className="gap-2"
                           >
                             <Eye className="size-3.5" weight="light" />
@@ -430,68 +390,6 @@ export default function RequestsClient() {
         </div>
       </div>
 
-      <RequestFormDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        target={editTarget ? { id: editTarget.id, branchId: editTarget.branch?.id ?? "", requestDate: editTarget.requestDate } : null}
-        onSaved={onSaved}
-      />
-
-      <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle className="font-mono text-sm">
-              {detail?.requestNumber ?? "Purchase Request"}
-            </DialogTitle>
-            {detail ? (
-              <DialogDescription className="flex items-center gap-2">
-                {detail.branch?.name ?? "—"}
-                <StatusBadge status={detail.status} />
-              </DialogDescription>
-            ) : null}
-          </DialogHeader>
-          {detail ? (
-            <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                <DetailField label="Tanggal" value={formatDate(detail.requestDate)} />
-                <DetailField label="Cabang" value={detail.branch?.name ?? "—"} />
-                <DetailField label="Status" value={detail.status} />
-              </div>
-              <div className="overflow-hidden rounded-lg border border-black/5 dark:border-white/[0.08]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Produk</TableHead>
-                      <TableHead className="text-right">Qty</TableHead>
-                      <TableHead>Catatan</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {detail.items.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell className="text-xs">
-                          <span className="font-medium">{item.variant?.variantName ?? "—"}</span>
-                          <span className="ml-2 font-mono text-muted-foreground">{item.variant?.sku}</span>
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatQuantity(item.quantity)}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {item.notes ?? "—"}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              {detail.notes ? (
-                <p className="text-xs text-muted-foreground">{detail.notes}</p>
-              ) : null}
-            </div>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
       <ConfirmDialog
         open={transition !== null}
         onOpenChange={(o) => {
@@ -520,15 +418,6 @@ export default function RequestsClient() {
         }}
         loading={convertMut.isPending}
       />
-    </div>
-  );
-}
-
-function DetailField({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</span>
-      <span className="text-sm capitalize">{value}</span>
     </div>
   );
 }

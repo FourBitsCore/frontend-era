@@ -37,7 +37,7 @@ interface ProductTypeOption {
   status: string;
 }
 
-interface ProductValues {
+export interface ProductValues {
   id: string;
   code: string;
   name: string;
@@ -411,7 +411,7 @@ function VariantRow({
   onRemove: (index: number) => void;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-black/5 p-3 dark:border-white/[0.08]">
+    <div className="flex flex-col gap-3 rounded-xl border border-border p-3 dark:border-border">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FormField label="SKU" id={`sku-${index}`} value={variant.sku} onChange={(v) => onUpdate(index, "sku", v)} required placeholder="GLX-BLK-128" />
         <FormField label="Nama Varian" id={`variantName-${index}`} value={variant.variantName} onChange={(v) => onUpdate(index, "variantName", v)} placeholder="Black 128GB" />

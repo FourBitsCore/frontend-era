@@ -7,8 +7,7 @@ import { scopedKey } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores/auth";
 import { formatDate, formatMoney } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
-import { Button } from "@/components/ui/button";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -83,21 +82,14 @@ function today() {
 
 function ReportTable({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       <Table>{children}</Table>
     </div>
   );
 }
 
 function QueryError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
-      <span>Gagal memuat laporan.</span>
-      <Button size="sm" variant="outline" onClick={onRetry}>
-        Muat ulang
-      </Button>
-    </div>
-  );
+  return <LoadError onRetry={onRetry} description="Gagal memuat laporan." />;
 }
 
 function ReceivablesReport() {
@@ -367,7 +359,7 @@ export default function ReportsClient() {
         />
       ) : (
         <Tabs defaultValue="receivables" className="flex flex-col gap-4">
-          <TabsList variant="line" className="w-full justify-start gap-4 border-b border-black/5 dark:border-white/[0.08]">
+          <TabsList variant="line" className="w-full justify-start gap-4 border-b border-border dark:border-border">
             <TabsTrigger value="receivables">Piutang</TabsTrigger>
             <TabsTrigger value="payables">Hutang</TabsTrigger>
             <TabsTrigger value="trial-balance">Neraca Saldo</TabsTrigger>

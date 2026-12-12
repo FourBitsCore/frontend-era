@@ -38,7 +38,7 @@ export function CompanySwitcher() {
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
-          className="h-9 gap-2 rounded-full border-black/5 bg-white/60 pl-2.5 pr-2.5 text-sm font-medium shadow-none backdrop-blur transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-white/80 active:scale-[0.98] dark:border-white/10 dark:bg-white/5"
+          className="h-10 gap-2 rounded-lg border-border bg-card px-3 text-sm font-medium shadow-none transition-colors hover:bg-muted"
         >
           <span className="flex size-6 items-center justify-center rounded-full bg-black/[0.06] dark:bg-white/10">
             <Building className="size-3.5" weight="light" />

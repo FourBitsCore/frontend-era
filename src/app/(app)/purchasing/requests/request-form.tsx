@@ -211,7 +211,7 @@ function RequestForm({
           {items.map((item, index) => (
             <div
               key={index}
-              className="flex flex-col gap-2 rounded-lg border border-black/5 p-3 dark:border-white/[0.08]"
+              className="flex flex-col gap-2 rounded-lg border border-border p-3 dark:border-border"
             >
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <div className="flex flex-col gap-1.5 sm:col-span-2">

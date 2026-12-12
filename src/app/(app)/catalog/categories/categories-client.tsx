@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DotsThreeVertical, PencilSimple, FolderSimple, FolderOpen, TrashSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -9,7 +10,7 @@ import { scopedKey } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores/auth";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +27,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import CategoryFormDialog, { CategoryFormValues } from "./category-form";
 
 type Category = {
   id: string;
@@ -37,13 +37,12 @@ type Category = {
 };
 
 export default function CategoriesClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("products:create");
   const canUpdate = hasPermission("products:update");
 
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<CategoryFormValues | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<Category | null>(null);
 
   const { data: rawCategories, isPending, error, refetch } = useQuery<{ data: Category[] } | Category[] | { items: Category[] }>({
@@ -63,13 +62,11 @@ export default function CategoriesClient() {
   }
 
   function openCreate() {
-    setEditTarget(null);
-    setDialogOpen(true);
+    router.push("/catalog/categories/new");
   }
 
   function openEdit(row: Category) {
-    setEditTarget({ id: row.id, code: row.code, name: row.name, parentId: row.parentId });
-    setDialogOpen(true);
+    router.push(`/catalog/categories/${row.id}/edit`);
   }
 
   function onSaved() {
@@ -108,7 +105,7 @@ export default function CategoriesClient() {
         }
       />
 
-      <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <Table>
           <TableHeader>
             <TableRow>
@@ -129,12 +126,7 @@ export default function CategoriesClient() {
             ) : error ? (
               <TableRow>
                 <TableCell colSpan={5}>
-                  <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
-                    <span>Gagal memuat data kategori.</span>
-                    <Button size="sm" variant="outline" onClick={() => refetch()}>
-                      Muat ulang
-                    </Button>
-                  </div>
+                    <LoadError onRetry={() => refetch()} description="Gagal memuat data kategori." />
                 </TableCell>
               </TableRow>
             ) : categories.length === 0 ? (
@@ -200,14 +192,6 @@ export default function CategoriesClient() {
           </TableBody>
         </Table>
       </div>
-
-      <CategoryFormDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        target={editTarget}
-        categories={categories}
-        onSaved={onSaved}
-      />
 
       <ConfirmDialog
         open={Boolean(deactivateTarget)}

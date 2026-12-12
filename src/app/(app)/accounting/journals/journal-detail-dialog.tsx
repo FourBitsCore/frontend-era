@@ -5,8 +5,8 @@ import { api } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
 import { formatDate, formatMoney } from "@/lib/format";
 import { StatusBadge } from "@/components/status-badge";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { SkeletonRows } from "@/components/loading-state";
+import { FormDialog } from "@/components/form-dialog";
+import { LoadError, SkeletonRows } from "@/components/loading-state";
 
 type JournalLine = {
   id: string;
@@ -54,25 +54,20 @@ export default function JournalDetailDialog({
   const balanced = totalDebit === totalCredit;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-base">Detail Jurnal</DialogTitle>
-          <DialogDescription className="flex flex-wrap items-center gap-2">
-            {formatDate(data?.journalDate)}
-            <StatusBadge status={data?.status ?? ""} />
-            {data?.fiscalPeriod?.name ? (
-              <span className="text-xs text-muted-foreground">· {data.fiscalPeriod.name}</span>
-            ) : null}
-          </DialogDescription>
-        </DialogHeader>
-
+    <FormDialog open={open} onOpenChange={onOpenChange} title="Detail Jurnal" className="max-w-3xl">
         {isPending ? (
           <SkeletonRows count={4} />
         ) : !data ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Gagal memuat detail jurnal.</p>
+          <LoadError description="Gagal memuat detail jurnal." />
         ) : (
           <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {formatDate(data.journalDate)}
+              <StatusBadge status={data.status} />
+              {data.fiscalPeriod?.name ? (
+                <span className="text-xs text-muted-foreground">· {data.fiscalPeriod.name}</span>
+              ) : null}
+            </div>
             <div className="flex flex-col gap-1 rounded-lg bg-muted/20 p-3">
               <p className="text-sm font-medium">{data.description}</p>
               {data.referenceType ? (
@@ -82,10 +77,10 @@ export default function JournalDetailDialog({
               ) : null}
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-black/5 dark:border-white/[0.08]">
+            <div className="overflow-hidden rounded-xl border border-border dark:border-border">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-black/5 dark:border-white/[0.08]">
+                  <tr className="border-b border-border dark:border-border">
                     <th className="px-3 py-2 text-[11px] uppercase tracking-wide text-muted-foreground">Akun</th>
                     <th className="px-3 py-2 text-right text-[11px] uppercase tracking-wide text-muted-foreground">Debit</th>
                     <th className="px-3 py-2 text-right text-[11px] uppercase tracking-wide text-muted-foreground">Credit</th>
@@ -94,7 +89,7 @@ export default function JournalDetailDialog({
                 </thead>
                 <tbody>
                   {data.lines.map((line) => (
-                    <tr key={line.id} className="border-b border-black/5 last:border-0 dark:border-white/[0.08]">
+                    <tr key={line.id} className="border-b border-border last:border-0 dark:border-border">
                       <td className="px-3 py-2">
                         <span className="font-mono text-xs text-muted-foreground">{line.accountCode}</span>{" "}
                         <span className="text-xs font-medium">{line.accountName}</span>
@@ -110,7 +105,7 @@ export default function JournalDetailDialog({
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="border-t border-black/5 bg-muted/20 dark:border-white/[0.08]">
+                  <tr className="border-t border-border bg-muted/20 dark:border-border">
                     <td className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total</td>
                     <td className="px-3 py-2 text-right text-sm font-semibold tabular-nums">{formatMoney(totalDebit.toFixed(2))}</td>
                     <td className="px-3 py-2 text-right text-sm font-semibold tabular-nums">{formatMoney(totalCredit.toFixed(2))}</td>
@@ -129,7 +124,6 @@ export default function JournalDetailDialog({
             </div>
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+    </FormDialog>
   );
 }

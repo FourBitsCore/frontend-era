@@ -84,8 +84,8 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-black/5 bg-card dark:border-white/[0.08]">
-      <div className="flex items-center justify-between border-b border-black/5 px-5 py-3.5 dark:border-white/[0.08]">
+    <div className="rounded-2xl border border-border bg-card dark:border-border">
+      <div className="flex items-center justify-between border-b border-border px-5 py-3.5 dark:border-border">
         <div className="flex items-center gap-2">
           <span className="flex size-6 items-center justify-center rounded-lg bg-black/[0.05] text-muted-foreground dark:bg-white/10">
             <Icon className="size-3.5" weight="light" />
@@ -226,7 +226,7 @@ export default function DashboardPage() {
                 );
               })}
             </div>
-            <div className="flex items-center justify-between border-t border-black/5 pt-3 text-xs dark:border-white/[0.08]">
+            <div className="flex items-center justify-between border-t border-border pt-3 text-xs dark:border-border">
               <span className="text-muted-foreground">Total 6 bulan</span>
               <span className="font-semibold tabular-nums">{formatMoney(trendTotal.toFixed(2))}</span>
             </div>
@@ -365,7 +365,7 @@ export default function DashboardPage() {
               key={label}
               variant="outline"
               asChild
-              className="h-auto justify-start gap-3 rounded-2xl border-black/5 bg-card px-4 py-4 text-left shadow-none transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-muted/50 active:scale-[0.99] dark:border-white/10"
+              className="h-auto justify-start gap-3 rounded-2xl border-border bg-card px-4 py-4 text-left shadow-none transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-muted/50 active:scale-[0.99] dark:border-border"
             >
               <Link href={href}>
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-black/[0.05] dark:bg-white/10">

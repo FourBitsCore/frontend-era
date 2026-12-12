@@ -166,6 +166,7 @@ export const MODULE_GROUPS = [
       { label: "Cabang", href: "/governance/branches", icon: "MapPin" },
       { label: "Gudang", href: "/governance/warehouses", icon: "Package" },
       { label: "Pengguna", href: "/governance/users", icon: "Users" },
+      { label: "Workflow Persetujuan", href: "/governance/approval-workflows", icon: "Gear" },
       { label: "Persetujuan", href: "/governance/approvals", icon: "Shield" },
       { label: "Audit", href: "/governance/audit-logs", icon: "FileText" },
     ],

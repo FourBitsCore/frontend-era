@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DotsThreeVertical, Eye, X } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -11,7 +12,7 @@ import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { formatMoney, formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -24,20 +25,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import PaymentFormDialog from "./payment-form";
 
 type PaymentRow = {
   id: string;
@@ -51,31 +44,14 @@ type PaymentRow = {
   status: string;
 };
 
-type PaymentDetail = {
-  id: string;
-  paymentNumber: string;
-  customer: { code: string; name: string } | null;
-  invoice: { invoiceNumber: string } | null;
-  paymentDate: string;
-  amount: string;
-  paymentMethod: string;
-  referenceNumber: string | null;
-  notes: string | null;
-  status: string;
-};
-
 export default function PaymentsClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("customer_payments:create");
   const canVoid = hasPermission("customer_payments:void");
 
   const [page, setPage] = useState(1);
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-
-  const [detail, setDetail] = useState<PaymentDetail | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
 
   const [voidTarget, setVoidTarget] = useState<PaymentRow | null>(null);
   const [voidOpen, setVoidOpen] = useState(false);
@@ -93,17 +69,6 @@ export default function PaymentsClient() {
     queryClient.invalidateQueries({ queryKey: scopedKey(["/customer-payments"]) });
   }
 
-  const detailMut = useMutation({
-    mutationFn: (id: string) => api.get<PaymentDetail>(`/customer-payments/${id}`),
-    onSuccess: (data) => {
-      setDetail(data);
-      setDetailOpen(true);
-    },
-    onError: (e) => {
-      toast.error(e instanceof ApiError ? e.message : "Gagal memuat detail");
-    },
-  });
-
   const voidMut = useMutation({
     mutationFn: (id: string) =>
       api.post(`/customer-payments/${id}/void`, undefined, {
@@ -120,14 +85,6 @@ export default function PaymentsClient() {
     },
   });
 
-  function openCreate() {
-    setDialogOpen(true);
-  }
-
-  function onSaved() {
-    invalidate();
-  }
-
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -139,7 +96,7 @@ export default function PaymentsClient() {
             <Button
               size="sm"
               className="rounded-full transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]"
-              onClick={openCreate}
+              onClick={() => router.push("/sales/payments/new")}
             >
               Catat pembayaran
             </Button>
@@ -148,7 +105,7 @@ export default function PaymentsClient() {
       />
 
       <div className="flex flex-col gap-4">
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -172,12 +129,7 @@ export default function PaymentsClient() {
               ) : error ? (
                 <TableRow>
                   <TableCell colSpan={8}>
-                    <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
-                      <span>Gagal memuat data pembayaran.</span>
-                      <Button size="sm" variant="outline" onClick={() => refetch()}>
-                        Muat ulang
-                      </Button>
-                    </div>
+                    <LoadError onRetry={() => refetch()} description="Gagal memuat data pembayaran." />
                   </TableCell>
                 </TableRow>
               ) : rows.length === 0 ? (
@@ -221,7 +173,7 @@ export default function PaymentsClient() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-40">
                           <DropdownMenuItem
-                            onSelect={() => detailMut.mutate(row.id)}
+                            onSelect={() => router.push(`/sales/payments/${row.id}`)}
                             className="gap-2"
                           >
                             <Eye className="size-3.5" weight="light" />
@@ -254,53 +206,6 @@ export default function PaymentsClient() {
         </div>
       </div>
 
-      <PaymentFormDialog open={dialogOpen} onOpenChange={setDialogOpen} onSaved={onSaved} />
-
-      <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="font-mono text-sm">
-              {detail?.paymentNumber ?? "Pembayaran"}
-            </DialogTitle>
-            {detail ? (
-              <DialogDescription className="flex items-center gap-2">
-                {detail.customer?.name ?? "—"}
-                <StatusBadge status={detail.status} />
-              </DialogDescription>
-            ) : null}
-          </DialogHeader>
-          {detail ? (
-            <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-4">
-                <DetailField label="Tanggal" value={formatDate(detail.paymentDate)} />
-                <DetailField label="Invoice" value={detail.invoice?.invoiceNumber ?? "—"} />
-                <DetailField label="Metode" value={detail.paymentMethod} />
-                <DetailField label="Status" value={detail.status} />
-              </div>
-              <div className="flex items-center justify-between rounded-lg border border-black/5 px-4 py-3 dark:border-white/[0.08]">
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                  Jumlah
-                </span>
-                <span className="font-mono text-sm font-medium tabular-nums">
-                  {formatMoney(detail.amount)}
-                </span>
-              </div>
-              {detail.referenceNumber ? (
-                <div className="flex items-center justify-between rounded-lg border border-black/5 px-4 py-3 dark:border-white/[0.08]">
-                  <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                    Referensi
-                  </span>
-                  <span className="font-mono text-xs">{detail.referenceNumber}</span>
-                </div>
-              ) : null}
-              {detail.notes ? (
-                <p className="text-xs text-muted-foreground">{detail.notes}</p>
-              ) : null}
-            </div>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
       <ConfirmDialog
         open={voidOpen}
         onOpenChange={setVoidOpen}
@@ -313,15 +218,6 @@ export default function PaymentsClient() {
         loading={voidMut.isPending}
         variant="destructive"
       />
-    </div>
-  );
-}
-
-function DetailField({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</span>
-      <span className="text-sm capitalize">{value}</span>
     </div>
   );
 }

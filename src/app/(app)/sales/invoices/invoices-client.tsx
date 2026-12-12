@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DotsThreeVertical, Eye, PaperPlaneTilt, X } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -9,10 +10,10 @@ import { scopedKey } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores/auth";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import { formatMoney, formatDate, formatQuantity } from "@/lib/format";
+import { formatMoney, formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -33,20 +34,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import InvoiceFormDialog from "./invoice-form";
 
 type InvoiceRow = {
   id: string;
@@ -59,43 +52,6 @@ type InvoiceRow = {
   status: string;
 };
 
-type InvoiceItem = {
-  id: string;
-  variant: { id: string; sku: string; variantName: string } | null;
-  quantity: string;
-  unitPrice: string;
-  discountAmount: string;
-  tax: { id: string; name: string; rate: string } | null;
-};
-
-type InvoicePayment = {
-  id: string;
-  paymentNumber: string;
-  paymentDate: string;
-  amount: string;
-  paymentMethod: string;
-  status: string;
-};
-
-type InvoiceDetail = {
-  id: string;
-  invoiceNumber: string;
-  customer: { code: string; name: string } | null;
-  branch: { code: string; name: string } | null;
-  salesOrder: { orderNumber: string } | null;
-  invoiceDate: string;
-  dueDate: string | null;
-  notes: string | null;
-  subtotal: string;
-  discountTotal: string;
-  taxTotal: string;
-  totalAmount: string;
-  paidAmount: string;
-  status: string;
-  items: InvoiceItem[];
-  customerPayments: InvoicePayment[];
-};
-
 const STATUS_OPTIONS = [
   { value: "draft", label: "Draft" },
   { value: "posted", label: "Posted" },
@@ -105,6 +61,7 @@ const STATUS_OPTIONS = [
 ];
 
 export default function InvoicesClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("sales_invoices:create");
@@ -115,11 +72,6 @@ export default function InvoicesClient() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 350);
   const [status, setStatus] = useState("");
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-
-  const [detail, setDetail] = useState<InvoiceDetail | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
 
   const [transition, setTransition] = useState<{
     type: "post" | "void";
@@ -141,17 +93,6 @@ export default function InvoicesClient() {
     queryClient.invalidateQueries({ queryKey: scopedKey(["/sales-invoices"]) });
   }
 
-  const detailMut = useMutation({
-    mutationFn: (id: string) => api.get<InvoiceDetail>(`/sales-invoices/${id}`),
-    onSuccess: (data) => {
-      setDetail(data);
-      setDetailOpen(true);
-    },
-    onError: (e) => {
-      toast.error(e instanceof ApiError ? e.message : "Gagal memuat detail");
-    },
-  });
-
   const transitionMut = useMutation({
     mutationFn: ({ type, id }: { type: "post" | "void"; id: string }) =>
       api.post(`/sales-invoices/${id}/${type}`, undefined, {
@@ -167,14 +108,6 @@ export default function InvoicesClient() {
     },
   });
 
-  function openCreate() {
-    setDialogOpen(true);
-  }
-
-  function onSaved() {
-    invalidate();
-  }
-
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -186,7 +119,7 @@ export default function InvoicesClient() {
             <Button
               size="sm"
               className="rounded-full transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]"
-              onClick={openCreate}
+              onClick={() => router.push("/sales/invoices/new")}
             >
               Buat invoice
             </Button>
@@ -230,7 +163,7 @@ export default function InvoicesClient() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -253,12 +186,7 @@ export default function InvoicesClient() {
               ) : error ? (
                 <TableRow>
                   <TableCell colSpan={7}>
-                    <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
-                      <span>Gagal memuat data invoice.</span>
-                      <Button size="sm" variant="outline" onClick={() => refetch()}>
-                        Muat ulang
-                      </Button>
-                    </div>
+                    <LoadError onRetry={() => refetch()} description="Gagal memuat data invoice." />
                   </TableCell>
                 </TableRow>
               ) : rows.length === 0 ? (
@@ -301,7 +229,7 @@ export default function InvoicesClient() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-44">
                           <DropdownMenuItem
-                            onSelect={() => detailMut.mutate(row.id)}
+                            onSelect={() => router.push(`/sales/invoices/${row.id}`)}
                             className="gap-2"
                           >
                             <Eye className="size-3.5" weight="light" />
@@ -343,138 +271,6 @@ export default function InvoicesClient() {
         </div>
       </div>
 
-      <InvoiceFormDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        onSaved={onSaved}
-      />
-
-      <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle className="font-mono text-sm">
-              {detail?.invoiceNumber ?? "Invoice"}
-            </DialogTitle>
-            {detail ? (
-              <DialogDescription className="flex items-center gap-2">
-                {detail.customer?.name ?? "—"}
-                <StatusBadge status={detail.status} />
-              </DialogDescription>
-            ) : null}
-          </DialogHeader>
-          {detail ? (
-            <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <DetailField label="Tanggal" value={formatDate(detail.invoiceDate)} />
-                <DetailField label="Jatuh Tempo" value={detail.dueDate ? formatDate(detail.dueDate) : "—"} />
-                <DetailField label="Cabang" value={detail.branch?.name ?? "—"} />
-                <DetailField label="Sales Order" value={detail.salesOrder?.orderNumber ?? "—"} />
-              </div>
-              <div className="overflow-hidden rounded-lg border border-black/5 dark:border-white/[0.08]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Produk</TableHead>
-                      <TableHead className="text-right">Qty</TableHead>
-                      <TableHead className="text-right">Harga</TableHead>
-                      <TableHead className="text-right">Diskon</TableHead>
-                      <TableHead className="text-right">Subtotal</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {detail.items.map((item) => {
-                      const price = Number(item.unitPrice);
-                      const qty = Number(item.quantity);
-                      const disc = Number(item.discountAmount);
-                      const subtotal = String(price * qty - disc);
-                      return (
-                        <TableRow key={item.id}>
-                          <TableCell className="text-xs">
-                            <span className="font-medium">
-                              {item.variant?.variantName ?? "—"}
-                            </span>
-                            {item.tax ? (
-                              <span className="ml-2 text-[10px] text-muted-foreground">
-                                +{item.tax.name} ({item.tax.rate}%)
-                              </span>
-                            ) : null}
-                          </TableCell>
-                          <TableCell className="text-right text-xs tabular-nums">
-                            {formatQuantity(item.quantity)}
-                          </TableCell>
-                          <TableCell className="text-right text-xs tabular-nums">
-                            {formatMoney(item.unitPrice)}
-                          </TableCell>
-                          <TableCell className="text-right text-xs tabular-nums">
-                            {formatMoney(item.discountAmount)}
-                          </TableCell>
-                          <TableCell className="text-right text-xs tabular-nums">
-                            {formatMoney(subtotal)}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-              <div className="flex flex-col items-end gap-1 text-sm">
-                <div className="flex w-full max-w-56 justify-between text-xs text-muted-foreground">
-                  <span>Subtotal</span>
-                  <span className="tabular-nums">{formatMoney(detail.subtotal)}</span>
-                </div>
-                <div className="flex w-full max-w-56 justify-between text-xs text-muted-foreground">
-                  <span>Diskon</span>
-                  <span className="tabular-nums">-{formatMoney(detail.discountTotal)}</span>
-                </div>
-                <div className="flex w-full max-w-56 justify-between text-xs text-muted-foreground">
-                  <span>Pajak</span>
-                  <span className="tabular-nums">{formatMoney(detail.taxTotal)}</span>
-                </div>
-                <div className="mt-1 flex w-full max-w-56 justify-between border-t border-black/5 pt-2 font-medium dark:border-white/[0.08]">
-                  <span>Total</span>
-                  <span className="tabular-nums">{formatMoney(detail.totalAmount)}</span>
-                </div>
-              </div>
-
-              {detail.customerPayments && detail.customerPayments.length > 0 ? (
-                <div className="overflow-hidden rounded-lg border border-black/5 dark:border-white/[0.08]">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Pembayaran</TableHead>
-                        <TableHead>Tanggal</TableHead>
-                        <TableHead>Metode</TableHead>
-                        <TableHead className="text-right">Jumlah</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {detail.customerPayments.map((p) => (
-                        <TableRow key={p.id}>
-                          <TableCell className="font-mono text-xs">{p.paymentNumber}</TableCell>
-                          <TableCell className="text-xs tabular-nums">{formatDate(p.paymentDate)}</TableCell>
-                          <TableCell className="text-xs capitalize">{p.paymentMethod}</TableCell>
-                          <TableCell className="text-right text-xs tabular-nums">
-                            {formatMoney(p.amount)}
-                          </TableCell>
-                          <TableCell>
-                            <StatusBadge status={p.status} />
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              ) : null}
-
-              {detail.notes ? (
-                <p className="text-xs text-muted-foreground">{detail.notes}</p>
-              ) : null}
-            </div>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
       <ConfirmDialog
         open={transition !== null}
         onOpenChange={(o) => {
@@ -493,15 +289,6 @@ export default function InvoicesClient() {
         }}
         loading={transitionMut.isPending}
       />
-    </div>
-  );
-}
-
-function DetailField({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</span>
-      <span className="text-sm capitalize">{value}</span>
     </div>
   );
 }

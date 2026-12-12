@@ -99,31 +99,31 @@ function InvoiceForm({
   ]);
 
   const suppliersQuery = useQuery({
-    queryKey: [...scopedKey(["/suppliers"]), { status: "active", limit: 200 }],
+    queryKey: [...scopedKey(["/suppliers"]), { status: "active", limit: 100 }],
     queryFn: () =>
       api.get<PaginatedResponse<SupplierOption>>(
-        `/suppliers${toQueryString({ status: "active", limit: 200 })}`,
+        `/suppliers${toQueryString({ status: "active", limit: 100 })}`,
       ),
   });
   const poQuery = useQuery({
-    queryKey: [...scopedKey(["/purchase-orders"]), { limit: 200 }],
+    queryKey: [...scopedKey(["/purchase-orders"]), { limit: 100 }],
     queryFn: () =>
       api.get<PaginatedResponse<PurchaseOrderOption>>(
-        `/purchase-orders${toQueryString({ limit: 200 })}`,
+        `/purchase-orders${toQueryString({ limit: 100 })}`,
       ),
   });
   const variantsQuery = useQuery({
-    queryKey: [...scopedKey(["/product-variants"]), { status: "active", limit: 200 }],
+    queryKey: [...scopedKey(["/product-variants"]), { status: "active", limit: 100 }],
     queryFn: () =>
       api.get<PaginatedResponse<VariantOption>>(
-        `/product-variants${toQueryString({ status: "active", limit: 200 })}`,
+        `/product-variants${toQueryString({ status: "active", limit: 100 })}`,
       ),
   });
   const taxesQuery = useQuery({
-    queryKey: [...scopedKey(["/taxes"]), { status: "active", limit: 200 }],
+    queryKey: [...scopedKey(["/taxes"]), { status: "active", limit: 100 }],
     queryFn: () =>
       api.get<PaginatedResponse<TaxOption>>(
-        `/taxes${toQueryString({ status: "active", limit: 200 })}`,
+        `/taxes${toQueryString({ status: "active", limit: 100 })}`,
       ),
   });
 
@@ -266,11 +266,11 @@ function InvoiceForm({
 
       <div className="flex flex-col gap-2">
         <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">Item</Label>
-        <div className="overflow-hidden rounded-xl border border-black/5 dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-xl border border-border dark:border-border">
           {items.map((item) => (
             <div
               key={item.key}
-              className="grid grid-cols-12 gap-2 border-b border-black/5 p-3 last:border-b-0 dark:border-white/[0.08]"
+              className="grid grid-cols-12 gap-2 border-b border-border p-3 last:border-b-0 dark:border-border"
             >
               <div className="col-span-12 sm:col-span-4">
                 <Select value={item.variantId} onValueChange={(v) => updateItem(item.key, "variantId", v)}>

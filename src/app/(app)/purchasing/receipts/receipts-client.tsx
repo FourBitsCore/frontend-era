@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DotsThreeVertical, Eye, PaperPlaneTilt, Prohibit } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -12,7 +13,7 @@ import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -38,8 +39,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import ReceiptFormDialog from "./receipt-form";
-import ReceiptDetail from "./receipt-detail";
 
 type ReceiptRow = {
   id: string;
@@ -53,6 +52,7 @@ type ReceiptRow = {
 };
 
 export default function ReceiptsClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("goods_receipts:create");
@@ -62,10 +62,6 @@ export default function ReceiptsClient() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 350);
   const [status, setStatus] = useState<string>("");
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [detailRow, setDetailRow] = useState<ReceiptRow | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState<{ type: string; row: ReceiptRow } | null>(null);
@@ -98,7 +94,6 @@ export default function ReceiptsClient() {
       toast.success(labels[type ?? ""] ?? "Status diperbarui");
       invalidate();
       setConfirmOpen(false);
-      setDetailOpen(false);
       setConfirmTarget(null);
     },
     onError: (e) => {
@@ -127,7 +122,7 @@ export default function ReceiptsClient() {
             <Button
               size="sm"
               className="rounded-full transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]"
-              onClick={() => setDialogOpen(true)}
+              onClick={() => router.push("/purchasing/receipts/new")}
             >
               Tambah receipt
             </Button>
@@ -155,7 +150,7 @@ export default function ReceiptsClient() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -174,10 +169,7 @@ export default function ReceiptsClient() {
               ) : error ? (
                 <TableRow>
                   <TableCell colSpan={7}>
-                    <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
-                      <span>Gagal memuat data receipt.</span>
-                      <Button size="sm" variant="outline" onClick={() => refetch()}>Muat ulang</Button>
-                    </div>
+                    <LoadError onRetry={() => refetch()} description="Gagal memuat data receipt." />
                   </TableCell>
                 </TableRow>
               ) : rows.length === 0 ? (
@@ -197,7 +189,7 @@ export default function ReceiptsClient() {
                           <Button variant="ghost" size="icon" className="size-8"><DotsThreeVertical className="size-4" weight="light" /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-40">
-                          <DropdownMenuItem onSelect={() => { setDetailRow(row); setDetailOpen(true); }} className="gap-2">
+                          <DropdownMenuItem onSelect={() => router.push(`/purchasing/receipts/${row.id}`)} className="gap-2">
                             <Eye className="size-3.5" weight="light" /> Detail
                           </DropdownMenuItem>
                           {row.status === "draft" && canPost ? (
@@ -221,10 +213,6 @@ export default function ReceiptsClient() {
           <PaginationControls meta={meta} page={page} onPageChange={setPage} />
         </div>
       </div>
-
-      <ReceiptFormDialog open={dialogOpen} onOpenChange={setDialogOpen} onSaved={invalidate} />
-
-      {detailRow ? <ReceiptDetail open={detailOpen} onOpenChange={setDetailOpen} id={detailRow.id} /> : null}
 
       {confirmTarget ? (
         <ConfirmDialog

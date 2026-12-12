@@ -1,24 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { DotsThreeVertical } from "@phosphor-icons/react";
+import { DotsThreeVertical, PencilSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores/auth";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import { formatMoney, formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -40,13 +36,13 @@ type CompanyRow = {
 };
 
 export default function CompaniesClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("companies:create");
   const canUpdate = hasPermission("companies:update");
 
   const [page, setPage] = useState(1);
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [confirm, setConfirm] = useState<{ id: string; action: "deactivate"; label: string; desc: string } | null>(null);
 
   const { rows, meta, isPending, error, refetch } = usePaginatedList<CompanyRow>({
@@ -57,18 +53,6 @@ export default function CompaniesClient() {
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: scopedKey(["/companies"]) });
   }
-
-  const saveMut = useMutation({
-    mutationFn: (data: Record<string, unknown>) => api.post("/companies", data),
-    onSuccess: () => {
-      toast.success("Perusahaan ditambahkan");
-      invalidate();
-      setDialogOpen(false);
-    },
-    onError: (e) => {
-      toast.error(e instanceof ApiError ? e.message : "Gagal menyimpan");
-    },
-  });
 
   const actionMut = useMutation({
     mutationFn: ({ id, action }: { id: string; action: string }) =>
@@ -83,6 +67,14 @@ export default function CompaniesClient() {
     },
   });
 
+  function openCreate() {
+    router.push("/governance/companies/new");
+  }
+
+  function openEdit(row: CompanyRow) {
+    router.push(`/governance/companies/${row.id}/edit`);
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -91,7 +83,7 @@ export default function CompaniesClient() {
         description="Entitas hukum terpisah. Data terisolasi per perusahaan."
         actions={
           canCreate ? (
-            <Button size="sm" onClick={() => setDialogOpen(true)} className="rounded-full active:scale-[0.98]">
+            <Button size="sm" onClick={openCreate} className="rounded-full active:scale-[0.98]">
               Tambah Perusahaan
             </Button>
           ) : null
@@ -99,7 +91,7 @@ export default function CompaniesClient() {
       />
 
       <div className="flex flex-col gap-4">
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -112,7 +104,7 @@ export default function CompaniesClient() {
             </TableHeader>
             <TableBody>
               {isPending ? (<TableRow><TableCell colSpan={5}><SkeletonRows count={4} /></TableCell></TableRow>) : error ? (
-                <TableRow><TableCell colSpan={5}><div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground"><span>Gagal memuat.</span><Button size="sm" variant="outline" onClick={() => refetch()}>Muat ulang</Button></div></TableCell></TableRow>
+                <TableRow><TableCell colSpan={5}><LoadError onRetry={() => refetch()} /></TableCell></TableRow>
               ) : rows.length === 0 ? (
                 <TableRow><TableCell colSpan={5}><EmptyState title="Belum ada perusahaan" /></TableCell></TableRow>
               ) : (
@@ -123,13 +115,19 @@ export default function CompaniesClient() {
                     <TableCell className="text-xs">{row.currencyCode}</TableCell>
                     <TableCell><StatusBadge status={row.status} /></TableCell>
                     <TableCell className="text-right">
-                      {row.status === "active" && canUpdate && (
+                      {canUpdate && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" className="size-8"><DotsThreeVertical className="size-4" weight="light" /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem onSelect={() => setConfirm({ id: row.id, action: "deactivate", label: "Non-aktifkan", desc: "Perusahaan akan dinonaktifkan." })} className="gap-2 text-destructive focus:text-destructive">Non-aktifkan</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => openEdit(row)} className="gap-2">
+                              <PencilSimple className="size-3.5" weight="light" />
+                              Edit
+                            </DropdownMenuItem>
+                            {row.status === "active" && (
+                              <DropdownMenuItem onSelect={() => setConfirm({ id: row.id, action: "deactivate", label: "Non-aktifkan", desc: "Perusahaan akan dinonaktifkan." })} className="gap-2 text-destructive focus:text-destructive">Non-aktifkan</DropdownMenuItem>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       )}

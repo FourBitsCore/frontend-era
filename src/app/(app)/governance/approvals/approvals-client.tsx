@@ -11,7 +11,7 @@ import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -86,7 +86,7 @@ export default function ApprovalsClient() {
           </Select>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -100,7 +100,7 @@ export default function ApprovalsClient() {
             </TableHeader>
             <TableBody>
               {isPending ? (<TableRow><TableCell colSpan={6}><SkeletonRows count={4} /></TableCell></TableRow>) : error ? (
-                <TableRow><TableCell colSpan={6}><div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground"><span>Gagal memuat.</span><Button size="sm" variant="outline" onClick={() => refetch()}>Muat ulang</Button></div></TableCell></TableRow>
+                <TableRow><TableCell colSpan={6}><LoadError onRetry={() => refetch()} /></TableCell></TableRow>
               ) : rows.length === 0 ? (
                 <TableRow><TableCell colSpan={6}><EmptyState title="Tidak ada antrian persetujuan" /></TableCell></TableRow>
               ) : (

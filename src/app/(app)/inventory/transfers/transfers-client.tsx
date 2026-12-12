@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { DotsThreeVertical } from "@phosphor-icons/react";
+import { DotsThreeVertical, Eye } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
@@ -11,7 +12,7 @@ import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import TransferFormDialog from "./transfer-form";
 
 type TransferRow = {
   id: string;
@@ -93,13 +93,13 @@ const TRANSITIONS: TransitionAction[] = [
 ];
 
 export default function TransfersClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("stock_transfers:create");
 
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string>("");
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{ action: TransitionAction; row: TransferRow } | null>(null);
 
   const { rows, meta, isPending, error, refetch } = usePaginatedList<TransferRow>({
@@ -132,7 +132,7 @@ export default function TransfersClient() {
         description="Pindahkan stok antargudang. Draft → Disetujui → Dalam Perjalanan → Selesai."
         actions={
           canCreate ? (
-            <Button size="sm" onClick={() => setDialogOpen(true)} className="rounded-full active:scale-[0.98]">
+            <Button size="sm" onClick={() => router.push("/inventory/transfers/new")} className="rounded-full active:scale-[0.98]">
               Buat Transfer
             </Button>
           ) : null
@@ -152,7 +152,7 @@ export default function TransfersClient() {
           </Select>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -168,7 +168,7 @@ export default function TransfersClient() {
               {isPending ? (
                 <TableRow><TableCell colSpan={6}><SkeletonRows count={4} /></TableCell></TableRow>
               ) : error ? (
-                <TableRow><TableCell colSpan={6}><div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground"><span>Gagal memuat.</span><Button size="sm" variant="outline" onClick={() => refetch()}>Muat ulang</Button></div></TableCell></TableRow>
+                <TableRow><TableCell colSpan={6}><LoadError onRetry={() => refetch()} /></TableCell></TableRow>
               ) : rows.length === 0 ? (
                 <TableRow><TableCell colSpan={6}><EmptyState title="Tidak ada transfer" description="Buat transfer stok pertama untuk memindahkan barang antargudang." /></TableCell></TableRow>
               ) : (
@@ -180,26 +180,31 @@ export default function TransfersClient() {
                     <TableCell className="text-xs">{formatDate(row.transferDate)}</TableCell>
                     <TableCell><StatusBadge status={row.status} /></TableCell>
                     <TableCell className="text-right">
-                      {["completed","cancelled"].includes(row.status) ? null : (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="size-8"><DotsThreeVertical className="size-4" weight="light" /></Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-40">
-                            {TRANSITIONS.filter(
-                              (t) => t.validStatus.includes(row.status) && hasPermission(t.permission)
-                            ).map((action) => (
-                              <DropdownMenuItem
-                                key={action.endpoint}
-                                onSelect={() => setConfirmAction({ action, row })}
-                                className={action.endpoint === "cancel" ? "gap-2 text-destructive focus:text-destructive" : "gap-2"}
-                              >
-                                {action.label}
-                              </DropdownMenuItem>
-                            ))}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="size-8"><DotsThreeVertical className="size-4" weight="light" /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-40">
+                          <DropdownMenuItem
+                            onSelect={() => router.push(`/inventory/transfers/${row.id}`)}
+                            className="gap-2"
+                          >
+                            <Eye className="size-3.5" weight="light" />
+                            Detail
+                          </DropdownMenuItem>
+                          {TRANSITIONS.filter(
+                            (t) => t.validStatus.includes(row.status) && hasPermission(t.permission)
+                          ).map((action) => (
+                            <DropdownMenuItem
+                              key={action.endpoint}
+                              onSelect={() => setConfirmAction({ action, row })}
+                              className={action.endpoint === "cancel" ? "gap-2 text-destructive focus:text-destructive" : "gap-2"}
+                            >
+                              {action.label}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))
@@ -209,8 +214,6 @@ export default function TransfersClient() {
           <PaginationControls meta={meta} page={page} onPageChange={setPage} />
         </div>
       </div>
-
-      <TransferFormDialog open={dialogOpen} onOpenChange={setDialogOpen} onSaved={invalidate} />
 
       <ConfirmDialog
         open={Boolean(confirmAction)}

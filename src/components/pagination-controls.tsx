@@ -15,7 +15,7 @@ export function PaginationControls({
 }) {
   if (!meta || meta.totalPages <= 1) return null;
   return (
-    <div className="flex items-center justify-between border-t border-black/5 px-4 py-3 dark:border-white/[0.08]">
+    <div className="flex items-center justify-between border-t border-border px-4 py-3 dark:border-border">
       <p className="text-xs text-muted-foreground">
         {meta.total.toLocaleString("id-ID")} data
       </p>

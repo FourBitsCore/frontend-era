@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import React from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { DotsThreeVertical, Plus } from "@phosphor-icons/react";
+import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { DotsThreeVertical, Plus, PencilSimple } from "@phosphor-icons/react";
 import { api } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores/auth";
@@ -20,7 +21,6 @@ import {
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import CoaFormDialog from "./coa-form";
 
 type CoaRow = {
   id: string;
@@ -34,13 +34,12 @@ type CoaRow = {
 };
 
 export default function ChartOfAccountsClient() {
-  const queryClient = useQueryClient();
+  const router = useRouter();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("accounts:create");
   const canUpdate = hasPermission("accounts:update");
 
   const [typeFilter, setTypeFilter] = useState<string>("");
-  const [dialogOpen, setDialogOpen] = useState(false);
 
   const { data: flatAccounts } = useQuery({
     queryKey: scopedKey(["/chart-of-accounts", "activeOnly=true"]),
@@ -74,7 +73,8 @@ export default function ChartOfAccountsClient() {
                 <Button variant="ghost" size="icon" className="size-8"><DotsThreeVertical className="size-4" weight="light" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-40">
-                <DropdownMenuItem onSelect={() => { setDialogOpen(true); }} className="gap-2"><Plus className="size-3.5" weight="light" />Tambah anak</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => router.push(`/accounting/chart-of-accounts/${account.id}/edit`)} className="gap-2"><PencilSimple className="size-3.5" weight="light" />Edit</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => router.push("/accounting/chart-of-accounts/new")} className="gap-2"><Plus className="size-3.5" weight="light" />Tambah anak</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -100,7 +100,7 @@ export default function ChartOfAccountsClient() {
         description="Pohon akun perkiraan. Gunakan header untuk pengelompokan."
         actions={
           canCreate ? (
-            <Button size="sm" onClick={() => setDialogOpen(true)} className="rounded-full active:scale-[0.98]">
+            <Button size="sm" onClick={() => router.push("/accounting/chart-of-accounts/new")} className="rounded-full active:scale-[0.98]">
               Tambah Akun
             </Button>
           ) : null
@@ -119,7 +119,7 @@ export default function ChartOfAccountsClient() {
         </Select>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <Table>
           <TableHeader>
             <TableRow>
@@ -139,8 +139,6 @@ export default function ChartOfAccountsClient() {
           </TableBody>
         </Table>
       </div>
-
-      <CoaFormDialog open={dialogOpen} onOpenChange={setDialogOpen} onSaved={() => queryClient.invalidateQueries({ queryKey: scopedKey(["/chart-of-accounts"]) })} />
     </div>
   );
 }

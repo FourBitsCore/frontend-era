@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/auth";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { formatQuantity, formatDateTime } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,7 +24,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import AdjustmentFormDialog from "./adjustment-form";
 
 type TransactionRow = {
   id: string;
@@ -38,14 +37,13 @@ type TransactionRow = {
 };
 
 export default function TransactionsClient() {
-  const queryClient = useQueryClient();
+  const router = useRouter();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canRead = hasPermission("stock:read");
   const canAdjust = hasPermission("stock_adjustments:create");
 
   const [page, setPage] = useState(1);
   const [type, setType] = useState<string>("");
-  const [dialogOpen, setDialogOpen] = useState(false);
 
   const { rows, meta, isPending, error, refetch } = usePaginatedList<TransactionRow>({
     path: "/stock-transactions",
@@ -66,7 +64,7 @@ export default function TransactionsClient() {
         description={canRead ? "Riwayat pergerakan stok (immutable)." : "Anda tidak memiliki izin."}
         actions={
           canAdjust ? (
-            <Button size="sm" onClick={() => setDialogOpen(true)} className="rounded-full active:scale-[0.98]">
+            <Button size="sm" onClick={() => router.push("/inventory/transactions/new")} className="rounded-full active:scale-[0.98]">
               Catat Penyesuaian
             </Button>
           ) : null
@@ -74,7 +72,7 @@ export default function TransactionsClient() {
       />
 
       {!canRead ? (
-        <div className="rounded-2xl border border-black/5 bg-card px-6 py-12 text-center dark:border-white/[0.08]">
+        <div className="rounded-2xl border border-border bg-card px-6 py-12 text-center dark:border-border">
           <p className="text-muted-foreground">Tidak memiliki akses.</p>
         </div>
       ) : (
@@ -99,7 +97,7 @@ export default function TransactionsClient() {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -114,7 +112,7 @@ export default function TransactionsClient() {
                 {isPending ? (
                   <TableRow><TableCell colSpan={5}><SkeletonRows count={4} /></TableCell></TableRow>
                 ) : error ? (
-                  <TableRow><TableCell colSpan={5}><div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground"><span>Gagal memuat.</span><Button size="sm" variant="outline" onClick={() => refetch()}>Muat ulang</Button></div></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5}><LoadError onRetry={() => refetch()} /></TableCell></TableRow>
                 ) : rows.length === 0 ? (
                   <TableRow><TableCell colSpan={5}><EmptyState title="Tidak ada transaksi" /></TableCell></TableRow>
                 ) : (
@@ -135,12 +133,6 @@ export default function TransactionsClient() {
             <PaginationControls meta={meta} page={page} onPageChange={setPage} />
           </div>
         </div>
-      )}
-
-      {dialogOpen && (
-        <AdjustmentFormDialog open={dialogOpen} onOpenChange={setDialogOpen} onSaved={() => {
-          queryClient.invalidateQueries({ queryKey: ["company", "stock-transactions"] });
-        }} />
       )}
     </div>
   );

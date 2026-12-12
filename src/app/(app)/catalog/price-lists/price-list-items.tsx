@@ -8,6 +8,7 @@ import { api, ApiError } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
 import { formatMoney } from "@/lib/format";
 import { FormDialog } from "@/components/form-dialog";
+import { LoadError } from "@/components/loading-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -77,9 +78,7 @@ export default function PriceListItemsDialog({
       {isPending ? (
         <div className="py-10 text-center text-sm text-muted-foreground">Memuat item…</div>
       ) : error || !detail ? (
-        <div className="py-10 text-center text-sm text-muted-foreground">
-          Gagal memuat item daftar harga.
-        </div>
+        <LoadError description="Gagal memuat item daftar harga." />
       ) : (
         <ItemsEditor
           key={detail.id}
@@ -148,7 +147,7 @@ function ItemsEditor({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="overflow-hidden rounded-xl border border-black/5 dark:border-white/[0.08]">
+      <div className="overflow-hidden rounded-xl border border-border dark:border-border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -215,7 +214,7 @@ function ItemsEditor({
           <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             Item saat ini
           </span>
-          <div className="rounded-xl border border-black/5 dark:border-white/[0.08]">
+          <div className="rounded-xl border border-border dark:border-border">
             <Table>
               <TableHeader>
                 <TableRow>

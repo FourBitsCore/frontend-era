@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
 import { FormDialog } from "@/components/form-dialog";
 import { StatusBadge } from "@/components/status-badge";
-import { LoadingState } from "@/components/loading-state";
+import { LoadError, LoadingState } from "@/components/loading-state";
 import { formatQuantity, formatDate } from "@/lib/format";
 import {
   Table,
@@ -55,7 +55,7 @@ export default function ReceiptDetail({
       {query.isPending ? (
         <LoadingState label="Memuat detail…" />
       ) : !data ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">Gagal memuat detail.</p>
+        <LoadError description="Gagal memuat detail receipt." />
       ) : (
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
@@ -77,7 +77,7 @@ export default function ReceiptDetail({
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-black/5 dark:border-white/[0.08]">
+          <div className="overflow-hidden rounded-xl border border-border dark:border-border">
             <Table>
               <TableHeader>
                 <TableRow>

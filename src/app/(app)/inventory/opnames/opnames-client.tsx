@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { DotsThreeVertical } from "@phosphor-icons/react";
+import { DotsThreeVertical, Eye } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import { scopedKey } from "@/lib/query-keys";
@@ -11,7 +12,7 @@ import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,6 @@ import {
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import OpnameFormDialog from "./opname-form";
 
 type OpnameRow = {
   id: string;
@@ -35,6 +35,7 @@ type OpnameRow = {
 };
 
 export default function OpnamesClient() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission("stock_opnames:create");
@@ -42,7 +43,6 @@ export default function OpnamesClient() {
 
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string>("");
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [confirm, setConfirm] = useState<{ id: string; action: "approve" | "cancel"; label: string; desc: string } | null>(null);
 
   const { rows, meta, isPending, error, refetch } = usePaginatedList<OpnameRow>({
@@ -75,7 +75,7 @@ export default function OpnamesClient() {
         description="Stock count — bandingkan stok sistem vs aktual, lalu terapkan perbedaannya."
         actions={
           canCreate ? (
-            <Button size="sm" onClick={() => setDialogOpen(true)} className="rounded-full active:scale-[0.98]">
+            <Button size="sm" onClick={() => router.push("/inventory/opnames/new")} className="rounded-full active:scale-[0.98]">
               Buat Opname
             </Button>
           ) : null
@@ -95,7 +95,7 @@ export default function OpnamesClient() {
           </Select>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -110,7 +110,7 @@ export default function OpnamesClient() {
               {isPending ? (
                 <TableRow><TableCell colSpan={5}><SkeletonRows count={4} /></TableCell></TableRow>
               ) : error ? (
-                <TableRow><TableCell colSpan={5}><div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground"><span>Gagal memuat.</span><Button size="sm" variant="outline" onClick={() => refetch()}>Muat ulang</Button></div></TableCell></TableRow>
+                <TableRow><TableCell colSpan={5}><LoadError onRetry={() => refetch()} /></TableCell></TableRow>
               ) : rows.length === 0 ? (
                 <TableRow><TableCell colSpan={5}><EmptyState title="Tidak ada opname" /></TableCell></TableRow>
               ) : (
@@ -121,25 +121,27 @@ export default function OpnamesClient() {
                     <TableCell className="text-xs">{formatDate(row.opnameDate)}</TableCell>
                     <TableCell><StatusBadge status={row.status} /></TableCell>
                     <TableCell className="text-right">
-                      {!["approved","cancelled"].includes(row.status) && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="size-8"><DotsThreeVertical className="size-4" weight="light" /></Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-44">
-                            {row.status === "counted" && canApprove && (
-                              <DropdownMenuItem onSelect={() => setConfirm({ id: row.id, action: "approve", label: "Setujui", desc: "Perbedaan stok akan diterapkan permanen." })} className="gap-2">
-                                Setujui & Terapkan
-                              </DropdownMenuItem>
-                            )}
-                            {["draft","counted"].includes(row.status) && canCreate && (
-                              <DropdownMenuItem onSelect={() => setConfirm({ id: row.id, action: "cancel", label: "Batalkan", desc: "Opname akan dibatalkan." })} className="gap-2 text-destructive focus:text-destructive">
-                                Batalkan
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="size-8"><DotsThreeVertical className="size-4" weight="light" /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuItem onSelect={() => router.push(`/inventory/opnames/${row.id}`)} className="gap-2">
+                            <Eye className="size-3.5" weight="light" />
+                            Detail
+                          </DropdownMenuItem>
+                          {row.status === "counted" && canApprove && (
+                            <DropdownMenuItem onSelect={() => setConfirm({ id: row.id, action: "approve", label: "Setujui", desc: "Perbedaan stok akan diterapkan permanen." })} className="gap-2">
+                              Setujui & Terapkan
+                            </DropdownMenuItem>
+                          )}
+                          {["draft","counted"].includes(row.status) && canCreate && (
+                            <DropdownMenuItem onSelect={() => setConfirm({ id: row.id, action: "cancel", label: "Batalkan", desc: "Opname akan dibatalkan." })} className="gap-2 text-destructive focus:text-destructive">
+                              Batalkan
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))
@@ -149,8 +151,6 @@ export default function OpnamesClient() {
           <PaginationControls meta={meta} page={page} onPageChange={setPage} />
         </div>
       </div>
-
-      <OpnameFormDialog open={dialogOpen} onOpenChange={setDialogOpen} onSaved={invalidate} />
 
       <ConfirmDialog
         open={Boolean(confirm)}

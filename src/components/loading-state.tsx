@@ -1,6 +1,8 @@
 "use client";
 
-import { SpinnerGap } from "@phosphor-icons/react";
+import { SpinnerGap, WarningOctagon } from "@phosphor-icons/react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 
 export function LoadingState({ label = "Memuat data…" }: { label?: string }) {
   return (
@@ -52,5 +54,39 @@ export function SkeletonRows({ count = 5 }: { count?: number }) {
         />
       ))}
     </div>
+  );
+}
+export function LoadError({
+  title = "Gagal memuat data",
+  description = "Terjadi kesalahan saat mengambil data dari server.",
+  onRetry,
+  className,
+}: {
+  title?: string;
+  description?: string;
+  onRetry?: () => void;
+  className?: string;
+}) {
+  return (
+    <Alert variant="destructive" className={className ?? "p-3"}>
+      <WarningOctagon className="size-5" weight="fill" />
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <span>{description}</span>
+          {onRetry ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="w-fit rounded-lg border-red-200 bg-white/60 text-red-600 hover:bg-white dark:border-red-500/30 dark:bg-transparent dark:text-red-400"
+              onClick={onRetry}
+            >
+              Muat ulang
+            </Button>
+          ) : null}
+        </div>
+      </AlertDescription>
+    </Alert>
   );
 }

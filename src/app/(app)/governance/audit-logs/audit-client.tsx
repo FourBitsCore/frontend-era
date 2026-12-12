@@ -8,9 +8,8 @@ import { useAuthStore } from "@/stores/auth";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { formatDateTime } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
-import { EmptyState, SkeletonRows } from "@/components/loading-state";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/loading-state";
 import { PaginationControls } from "@/components/pagination-controls";
-import { Button } from "@/components/ui/button";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -23,7 +22,7 @@ type AuditRow = {
   action: string;
   tableName: string;
   recordId: string;
-  actor: { username: string; fullName: string };
+  actor?: { username: string; fullName: string } | null;
   ipAddress: string | null;
   createdAt: string;
 };
@@ -51,7 +50,7 @@ export default function AuditLogsClient() {
       />
 
       {!canRead ? (
-        <div className="rounded-2xl border border-black/5 bg-card px-6 py-12 text-center dark:border-white/[0.08]">
+        <div className="rounded-2xl border border-border bg-card px-6 py-12 text-center dark:border-border">
           <p className="text-muted-foreground">Tidak memiliki akses untuk melihat audit log.</p>
         </div>
       ) : (
@@ -68,7 +67,7 @@ export default function AuditLogsClient() {
             </Select>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-black/5 bg-card dark:border-white/[0.08]">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -82,17 +81,17 @@ export default function AuditLogsClient() {
               </TableHeader>
               <TableBody>
                 {isPending ? (<TableRow><TableCell colSpan={6}><SkeletonRows count={4} /></TableCell></TableRow>) : error ? (
-                  <TableRow><TableCell colSpan={6}><div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground"><span>Gagal memuat.</span><Button size="sm" variant="outline" onClick={() => refetch()}>Muat ulang</Button></div></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6}><LoadError onRetry={() => refetch()} /></TableCell></TableRow>
                 ) : rows.length === 0 ? (
                   <TableRow><TableCell colSpan={6}><EmptyState title="Tidak ada audit log" /></TableCell></TableRow>
                 ) : (
                   rows.map((row) => (
                     <TableRow key={row.id} className="transition-colors hover:bg-muted/40">
                       <TableCell className="text-xs">{formatDateTime(row.createdAt)}</TableCell>
-                      <TableCell className="text-sm">{row.actor.fullName} <span className="text-muted-foreground">({row.actor.username})</span></TableCell>
+                      <TableCell className="text-sm">{row.actor?.fullName ?? "—"} {row.actor ? <span className="text-muted-foreground">({row.actor.username})</span> : null}</TableCell>
                       <TableCell className="text-xs uppercase font-medium">{row.action}</TableCell>
                       <TableCell className="text-xs">{row.tableName}</TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">{row.recordId.slice(0,8)}…</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">{row.recordId ? `${row.recordId.slice(0, 8)}…` : "—"}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">{row.ipAddress ?? "—"}</TableCell>
                     </TableRow>
                   ))
